@@ -48,7 +48,10 @@ jobs:
           gomobile init
 
       - name: Run Go tests
-        run: go test ./...
+        # -short skips live provider tests that scrape third-party sites;
+        # those are flaky in CI (IP blocks, site downtime, HTML changes).
+        # Run them locally with: go test ./...
+        run: go test -short ./...
 
       - name: Build Android library
         run: |

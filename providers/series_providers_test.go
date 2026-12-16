@@ -7,6 +7,9 @@ import (
 )
 
 func TestDiziBoxIzleLive(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipping live provider test in -short mode")
+	}
 	p := &DiziBoxProvider{}
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
@@ -42,6 +45,9 @@ func TestDiziBoxIzleLive(t *testing.T) {
 }
 
 func TestDiziYouLive(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipping live provider test in -short mode")
+	}
 	p := &DiziYouProvider{}
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
@@ -77,6 +83,9 @@ func TestDiziYouLive(t *testing.T) {
 }
 
 func TestDiziMomLive(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipping live provider test in -short mode")
+	}
 	p := &DiziMomProvider{}
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
@@ -112,6 +121,9 @@ func TestDiziMomLive(t *testing.T) {
 }
 
 func TestDiziPodLive(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipping live provider test in -short mode")
+	}
 	p := &DiziPodProvider{}
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
@@ -147,6 +159,9 @@ func TestDiziPodLive(t *testing.T) {
 }
 
 func TestDiziBakLive(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipping live provider test in -short mode")
+	}
 	p := &DiziBakProvider{}
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
@@ -183,6 +198,9 @@ func TestDiziBakLive(t *testing.T) {
 
 
 func TestPuhuTVLive(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipping live provider test in -short mode")
+	}
 	p := &PuhuTVProvider{}
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
@@ -218,6 +236,9 @@ func TestPuhuTVLive(t *testing.T) {
 }
 
 func TestTvDizilerLive(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipping live provider test in -short mode")
+	}
 	p := &TvDizilerProvider{}
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
@@ -253,6 +274,9 @@ func TestTvDizilerLive(t *testing.T) {
 }
 
 func TestYabanciDiziLive(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipping live provider test in -short mode")
+	}
 	p := &YabanciDiziProvider{}
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
