@@ -51,6 +51,7 @@ type ytDLPFormat struct {
 	Quality      string            `json:"quality"`
 	QualityLabel string            `json:"quality_label"`
 	FormatNote   string            `json:"format_note"`
+	Language     string            `json:"language"`
 	Height       int               `json:"height"`
 	VCodec       string            `json:"vcodec"`
 	ACodec       string            `json:"acodec"`
@@ -66,6 +67,7 @@ type ytDLPVideoInfo struct {
 	Quality     string            `json:"quality"`
 	QualityLabel string           `json:"quality_label"`
 	FormatNote  string            `json:"format_note"`
+	Language    string            `json:"language"`
 	Height      int               `json:"height"`
 	VCodec      string            `json:"vcodec"`
 	ACodec      string            `json:"acodec"`
@@ -222,12 +224,17 @@ func parseYouTubeDLPFormats(info ytDLPVideoInfo) []StreamSource {
 		formats = append(formats, ytDLPFormat{
 			URL: info.URL, Ext: info.Ext, Protocol: info.Protocol,
 			Quality: info.Quality, QualityLabel: info.QualityLabel,
-			FormatNote: info.FormatNote, Height: info.Height,
+			FormatNote: info.FormatNote, Language: info.Language, Height: info.Height,
 			VCodec: info.VCodec, ACodec: info.ACodec,
 			HTTPHeaders: info.HTTPHeaders,
 		})
 	}
 	sort.SliceStable(formats, func(i, j int) bool {
+		originalI := strings.Contains(strings.ToLower(formats[i].FormatNote), "original")
+		originalJ := strings.Contains(strings.ToLower(formats[j].FormatNote), "original")
+		if originalI != originalJ {
+			return originalI
+		}
 		return formats[i].Height > formats[j].Height
 	})
 
@@ -260,9 +267,14 @@ func parseYouTubeDLPFormats(info ytDLPVideoInfo) []StreamSource {
 			streamFormat = "hls"
 		}
 		name := "YouTube " + quality
+		audioType := AudioTypeUnknown
+		if strings.Contains(strings.ToLower(format.FormatNote), "original") {
+			audioType = AudioTypeOriginal
+		}
 		sources = append(sources, StreamSource{
 			Name: name, Title: info.Title + " • " + quality, URL: format.URL,
 			Quality: quality, Format: streamFormat, IsHLS: isHLS,
+			AudioType: audioType, AudioLang: format.Language,
 			Headers: filterYouTubeDLPHeaders(format.HTTPHeaders),
 		})
 		seen[format.URL] = true
@@ -270,7 +282,7 @@ func parseYouTubeDLPFormats(info ytDLPVideoInfo) []StreamSource {
 			break
 		}
 	}
-	return sources
+	return prioritizeOriginalYouTubeSources(sources)
 }
 
 func filterYouTubeDLPHeaders(headers map[string]string) map[string]string {

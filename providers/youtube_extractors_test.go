@@ -1,9 +1,6 @@
 package providers
 
-import (
-	"strings"
-	"testing"
-)
+import "testing"
 
 func TestParseYouTubePlayerResponsePrefersHLS(t *testing.T) {
 	body := []byte(`{"videoDetails":{"title":"Live event"},"streamingData":{"hlsManifestUrl":"https://manifest.googlevideo.com/live.m3u8","formats":[{"url":"https://rr.googlevideo.com/video.mp4","height":720}]}}`)
@@ -77,12 +74,15 @@ func TestExtractYouTubeChannelThumbnail(t *testing.T) {
 	}
 }
 
-func TestYouTubePlayerRequestsPreferTurkishAudio(t *testing.T) {
-	if youtubePreferredLanguage != "tr" || youtubePreferredRegion != "TR" {
-		t.Fatalf("YouTube player locale = %s/%s, want Turkish locale tr/TR", youtubePreferredLanguage, youtubePreferredRegion)
+func TestYouTubeClientPlayerResponsePrioritizesOriginalAudio(t *testing.T) {
+	client := tubeHausPlayerClients[0]
+	body := []byte(`{"playabilityStatus":{"status":"OK"},"videoDetails":{"videoId":"abcdefghijk","title":"Multi-language video"},"streamingData":{"hlsManifestUrl":"https://manifest.googlevideo.com/master.m3u8","formats":[{"url":"https://rr.googlevideo.com/english-720.mp4","mimeType":"video/mp4; codecs=\"avc1.64001F, mp4a.40.2\"","qualityLabel":"720p","height":720,"audioTrack":{"id":"en.1","displayName":"English (United States)"}},{"url":"https://rr.googlevideo.com/turkish-original-360.mp4","mimeType":"video/mp4; codecs=\"avc1.42001E, mp4a.40.2\"","qualityLabel":"360p","height":360,"audioTrack":{"id":"tr.1","displayName":"Turkish (Original)"}}]}}`)
+	sources := parseYouTubeClientPlayerResponse(body, client, "abcdefghijk")
+	if len(sources) != 3 {
+		t.Fatalf("expected both progressive streams and HLS fallback, got %#v", sources)
 	}
-	if !strings.HasPrefix(youtubeAcceptLanguage, "tr-TR,tr") {
-		t.Fatalf("YouTube Accept-Language = %q, want Turkish-first preference", youtubeAcceptLanguage)
+	if sources[0].URL != "https://rr.googlevideo.com/turkish-original-360.mp4" || sources[0].AudioType != AudioTypeOriginal || sources[0].AudioLang != "tr" {
+		t.Fatalf("original audio was not selected first: %#v", sources)
 	}
 }
 
