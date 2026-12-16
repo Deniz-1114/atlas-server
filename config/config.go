@@ -78,9 +78,18 @@ func Get() *Config {
 		isMultiUser := strings.EqualFold(os.Getenv("AUTH_MODE"), "true") ||
 			strings.EqualFold(os.Getenv("ANTHOLOGY_MULTI_USER"), "true")
 
+		dataDir := strings.TrimSpace(os.Getenv("ATLAS_DATA_DIR"))
+		configuredDataDir := dataDir != ""
+		if !configuredDataDir {
+			dataDir = wd
+		}
 		dbPath := os.Getenv("DB_PATH")
 		if dbPath == "" {
-			dbPath = filepath.Join(wd, "data", "anthology.db")
+			if configuredDataDir {
+				dbPath = filepath.Join(dataDir, "anthology.db")
+			} else {
+				dbPath = filepath.Join(wd, "data", "anthology.db")
+			}
 		}
 
 		globalCfg = &Config{
@@ -91,8 +100,8 @@ func Get() *Config {
 			CatalogTTL:        1 * time.Hour,
 			DetailsTTL:        6 * time.Hour,
 			StreamTTL:         15 * time.Minute,
-			WatchlistPath:     filepath.Join(wd, "watchlist.json"),
-			LibraryPath:       filepath.Join(wd, "library.json"),
+			WatchlistPath:     filepath.Join(dataDir, "watchlist.json"),
+			LibraryPath:       filepath.Join(dataDir, "library.json"),
 			MultiUser:         isMultiUser,
 			DBPath:            dbPath,
 			AllowRegistration: true,

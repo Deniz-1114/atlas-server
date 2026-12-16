@@ -26,8 +26,8 @@ func main() {
 	libraryFlag := flag.String("library", "", "Path to library.json file")
 	publicURLFlag := flag.String("public-url", os.Getenv("ANTHOLOGY_PUBLIC_URL"), "Client-facing base URL written into .strm files (e.g. http://debian:8085)")
 	multiUserFlag := flag.Bool("multi-user", cfg.MultiUser, "Enable multi-user authentication mode with SQLite")
-	dbPathFlag := flag.String("db", cfg.DBPath, "Path to SQLite database file")
-	dataDirFlag := flag.String("data-dir", "", "Optional directory for library.json, watchlist.json, and epg cache")
+	dbPathFlag := flag.String("db", os.Getenv("DB_PATH"), "Path to SQLite database file")
+	dataDirFlag := flag.String("data-dir", os.Getenv("ATLAS_DATA_DIR"), "Persistent directory for library, YouTube subscriptions/history, watchlist, database, and caches")
 	flag.Parse()
 
 	inst, err := server.Start(server.Options{

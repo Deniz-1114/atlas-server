@@ -86,6 +86,9 @@ func Start(opts Options) (*Instance, error) {
 	}
 	if opts.DataDir != "" {
 		_ = os.MkdirAll(opts.DataDir, 0755)
+		if opts.DBPath == "" && strings.TrimSpace(os.Getenv("DB_PATH")) == "" {
+			cfg.DBPath = filepath.Join(opts.DataDir, "anthology.db")
+		}
 		if opts.WatchlistPath == "" {
 			cfg.WatchlistPath = filepath.Join(opts.DataDir, "watchlist.json")
 		}

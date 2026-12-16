@@ -39,6 +39,9 @@ func TestYouTubeTabUsesDirectVideoPlayback(t *testing.T) {
 	if !strings.Contains(page, `id="ytPlayerVideo"`) || strings.Contains(page, `id="ytPlayerFrame"`) || strings.Contains(page, "youtube-nocookie.com/embed/") {
 		t.Fatal("YouTube player should use a direct HTML video element, not an embed iframe")
 	}
+	for _, want := range []string{"atlas-yt-thumb-wrap", "atlas-yt-watch-overlay", "atlas-yt-channel-avatar", "#ytViewFilters .m3-filter-chip.active"} {
+		if !strings.Contains(page, want) { t.Errorf("YouTube page is missing its refreshed discovery UI element %q", want) }
+	}
 	if !strings.Contains(page, "ytApi('stream?id='") {
 		t.Fatal("YouTube player does not request a resolved direct stream")
 	}
@@ -130,4 +133,21 @@ func TestYouTubeProfilesAndLibraryAPI(t *testing.T) {
 	var channels []struct { ID string `json:"id"`; Name string `json:"name"` }
 	if err := json.Unmarshal(got.Body.Bytes(), &channels); err != nil { t.Fatal(err) }
 	if len(channels) != 1 || channels[0].Name != "Example" { t.Fatalf("unexpected subscriptions: %#v", channels) }
+
+	video := youtube.Video{ID: "abcdefghijk", Title: "Saved video", Channel: "Example", ChannelID: "UC0123456789012345678901"}
+	for _, endpoint := range []string{"history", "watch-later"} {
+		saved := call(http.MethodPost, "/api/youtube/"+endpoint, map[string]any{"profile_id": "default", "video": video})
+		if saved.Code != http.StatusOK { t.Fatalf("save %s status = %d: %s", endpoint, saved.Code, saved.Body) }
+	}
+
+	// Simulate a process restart: a fresh handler/store must load the same
+	// profile library from the configured persistent data directory.
+	h = NewHandler(cfg, nil, nil)
+	for _, kind := range []string{"subscriptions", "history", "watch-later"} {
+		loaded := call(http.MethodGet, "/api/youtube/library?profile=default&kind="+kind, nil)
+		if loaded.Code != http.StatusOK { t.Fatalf("reloaded %s status = %d: %s", kind, loaded.Code, loaded.Body) }
+		var items []json.RawMessage
+		if err := json.Unmarshal(loaded.Body.Bytes(), &items); err != nil { t.Fatalf("decode reloaded %s: %v", kind, err) }
+		if len(items) != 1 { t.Fatalf("expected one persisted %s item, got %s", kind, loaded.Body) }
+	}
 }

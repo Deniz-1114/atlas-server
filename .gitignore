@@ -59,6 +59,7 @@ ehthumbs.db
 *.sublime-workspace
 
 library.json
+youtube-library.json
 data/
 *.db
 *.db-journal
