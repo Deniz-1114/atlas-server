@@ -1395,91 +1395,135 @@ func ExtractYouTubeID(input string) string {
 	return ""
 }
 
-// ExtractYouTubeInnertube resolves a YouTube video ID to a direct HLS or MP4 stream via Android Innertube API.
+// ExtractYouTubeInnertube resolves a YouTube video ID to a direct HLS or MP4 stream.
+// YouTube increasingly restricts individual Innertube clients, so try a small set of
+// public-player clients instead of treating one client response as definitive.
 func ExtractYouTubeInnertube(ctx context.Context, videoIDOrURL string) *StreamSource {
 	videoID := ExtractYouTubeID(videoIDOrURL)
 	if videoID == "" {
 		return nil
 	}
 	innertubeKey := config.RemoteString("urls.youtube.innertube_key", "AIzaSyAO_FJ2SlqU8Q4STEHLGCilw_Y9_11qcW8")
-	androidUA := "com.google.android.youtube/20.10.38 (Linux; U; Android 11) gzip"
-
-	payload := map[string]any{
-		"context": map[string]any{
-			"client": map[string]any{
-				"clientName":        "ANDROID",
-				"clientVersion":     "20.10.38",
-				"androidSdkVersion": 30,
-				"userAgent":         androidUA,
-				"hl":                "tr",
-				"gl":                "TR",
-			},
+	clients := []struct {
+		name    string
+		version string
+		ua      string
+		fields  map[string]any
+	}{
+		{
+			name: "ANDROID", version: "20.10.38",
+			ua: "com.google.android.youtube/20.10.38 (Linux; U; Android 11) gzip",
+			fields: map[string]any{"androidSdkVersion": 30},
 		},
-		"videoId":        videoID,
-		"contentCheckOk": true,
-		"racyCheckOk":    true,
+		{
+			name: "IOS", version: "20.10.4",
+			ua: "com.google.ios.youtube/20.10.4 (iPhone16,2; U; CPU iOS 18_3 like Mac OS X)",
+			fields: map[string]any{"deviceModel": "iPhone16,2", "osName": "iPhone", "osVersion": "18.3.2"},
+		},
+		{
+			name: "TVHTML5_SIMPLY_EMBEDDED_PLAYER", version: "2.0",
+			ua: "Mozilla/5.0 (ChromiumStylePlatform) Cobalt/Version",
+			fields: map[string]any{"thirdParty": map[string]any{"embedUrl": "https://www.youtube.com/"}},
+		},
+		{
+			name: "WEB_EMBEDDED_PLAYER", version: "1.20250312.00.00",
+			ua: config.DefaultUserAgent,
+			fields: map[string]any{"thirdParty": map[string]any{"embedUrl": "https://www.youtube.com/"}},
+		},
 	}
 
-	b, code, err := PostJSON(ctx, "https://www.youtube.com/youtubei/v1/player?key="+innertubeKey, payload, map[string]string{
-		"User-Agent": androidUA,
-	})
-	if err != nil || code != http.StatusOK {
-		return nil
+	for _, client := range clients {
+		clientContext := map[string]any{
+			"clientName":    client.name,
+			"clientVersion": client.version,
+			"hl":            "en",
+			"gl":            "US",
+			"userAgent":     client.ua,
+		}
+		for key, value := range client.fields {
+			clientContext[key] = value
+		}
+		requestContext := map[string]any{"client": clientContext}
+		if thirdParty, ok := clientContext["thirdParty"]; ok {
+			requestContext["thirdParty"] = thirdParty
+			delete(clientContext, "thirdParty")
+		}
+		payload := map[string]any{
+			"context":        requestContext,
+			"videoId":        videoID,
+			"contentCheckOk": true,
+			"racyCheckOk":    true,
+		}
+		attemptCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+		body, code, err := PostJSON(attemptCtx, "https://www.youtube.com/youtubei/v1/player?key="+innertubeKey, payload, map[string]string{
+			"User-Agent": client.ua,
+			"Origin":     "https://www.youtube.com",
+			"Referer":    "https://www.youtube.com/",
+		})
+		cancel()
+		if err != nil || code != http.StatusOK {
+			continue
+		}
+		if source := parseYouTubePlayerResponse(body, client.ua); source != nil {
+			return source
+		}
 	}
+	return nil
+}
 
+func parseYouTubePlayerResponse(body []byte, userAgent string) *StreamSource {
 	var data struct {
 		StreamingData struct {
 			HLSManifestURL string `json:"hlsManifestUrl"`
 			Formats        []struct {
-				Itag         int    `json:"itag"`
 				URL          string `json:"url"`
 				QualityLabel string `json:"qualityLabel"`
 				Height       int    `json:"height"`
 			} `json:"formats"`
 		} `json:"streamingData"`
 		VideoDetails struct {
-			Title  string `json:"title"`
-			Author string `json:"author"`
+			Title string `json:"title"`
 		} `json:"videoDetails"`
 	}
-	if err := json.Unmarshal(b, &data); err != nil {
+	if json.Unmarshal(body, &data) != nil {
 		return nil
 	}
-
+	headers := map[string]string{
+		"User-Agent": userAgent,
+		"Referer":    "https://www.youtube.com/",
+	}
 	if data.StreamingData.HLSManifestURL != "" {
 		return &StreamSource{
-			Name:    "YouTube",
-			Title:   data.VideoDetails.Title + " • 1080p HLS",
-			URL:     data.StreamingData.HLSManifestURL,
-			Quality: "1080p",
-			Format:  "hls",
-			IsHLS:   true,
-			Headers: map[string]string{
-				"User-Agent": androidUA,
-			},
+			Name: "YouTube", Title: data.VideoDetails.Title + " • HLS",
+			URL: data.StreamingData.HLSManifestURL, Quality: "Auto", Format: "hls", IsHLS: true,
+			Headers: headers,
 		}
 	}
-
-	for _, f := range data.StreamingData.Formats {
-		if f.URL != "" {
-			q := f.QualityLabel
-			if q == "" {
-				q = "720p"
-			}
-			return &StreamSource{
-				Name:    "YouTube",
-				Title:   data.VideoDetails.Title + " • " + q,
-				URL:     f.URL,
-				Quality: q,
-				Format:  "mp4",
-				IsHLS:   false,
-				Headers: map[string]string{
-					"User-Agent": androidUA,
-				},
-			}
+	var best *struct {
+		URL          string `json:"url"`
+		QualityLabel string `json:"qualityLabel"`
+		Height       int    `json:"height"`
+	}
+	for i := range data.StreamingData.Formats {
+		format := &data.StreamingData.Formats[i]
+		if format.URL != "" && (best == nil || format.Height > best.Height) {
+			best = format
 		}
 	}
-	return nil
+	if best == nil {
+		return nil
+	}
+	quality := best.QualityLabel
+	if quality == "" && best.Height > 0 {
+		quality = strconv.Itoa(best.Height) + "p"
+	}
+	if quality == "" {
+		quality = "720p"
+	}
+	return &StreamSource{
+		Name: "YouTube", Title: data.VideoDetails.Title + " • " + quality,
+		URL: best.URL, Quality: quality, Format: "mp4", IsHLS: false, Headers: headers,
+	}
 }
 
 // YouTubeSearchResult represents a single result from Innertube search.
