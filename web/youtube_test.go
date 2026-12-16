@@ -45,6 +45,9 @@ func TestYouTubeTabUsesDirectVideoPlayback(t *testing.T) {
 	if !strings.Contains(page, "Autoplay was blocked by the browser") || !strings.Contains(page, "player.onerror") {
 		t.Fatal("YouTube player should surface autoplay and media errors instead of swallowing them")
 	}
+	if !strings.Contains(page, "player.src = stream.url;\n          ytStartPlayback(player, status, requestId);") {
+		t.Fatal("native playback should not issue a second load() after assigning the stream URL")
+	}
 }
 
 func TestValidYouTubeVideoID(t *testing.T) {

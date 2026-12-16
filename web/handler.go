@@ -6040,8 +6040,9 @@ const material3HTML = `<!DOCTYPE html>
           });
           ytHlsPlayer.on(Hls.Events.MANIFEST_PARSED, function() { ytStartPlayback(player, status, requestId); });
         } else if (stream.format !== 'hls' || player.canPlayType('application/vnd.apple.mpegurl')) {
+          // Assigning src starts the native load; calling load() again here can
+          // abort the play() request before the browser has begun playback.
           player.src = stream.url;
-          player.load();
           ytStartPlayback(player, status, requestId);
         } else {
           status.hidden = false;
