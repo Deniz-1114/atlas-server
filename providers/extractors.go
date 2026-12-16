@@ -1528,13 +1528,16 @@ func parseYouTubePlayerResponse(body []byte, userAgent string) *StreamSource {
 
 // YouTubeSearchResult represents a single YouTube video search result.
 type YouTubeSearchResult struct {
-	VideoID     string
-	Title       string
-	Channel     string
-	ChannelID   string
-	Duration    string
-	DurationSec int
-	Thumbnail   string
+	VideoID         string
+	Title           string
+	Channel         string
+	ChannelID        string
+	ChannelThumbnail string
+	Duration         string
+	DurationSec      int
+	Thumbnail        string
+	PublishedAt      time.Time
+	PublishedText     string
 }
 
 func parseDurationSeconds(s string) int {
@@ -1548,6 +1551,60 @@ func parseDurationSeconds(s string) int {
 		total = total*60 + n
 	}
 	return total
+}
+
+func parseYouTubePublishedText(value string) time.Time {
+	text := strings.ToLower(strings.TrimSpace(value))
+	now := time.Now().UTC()
+	if text == "" { return time.Time{} }
+	if strings.Contains(text, "yesterday") || strings.Contains(text, "dün") { return now.AddDate(0, 0, -1) }
+	if strings.Contains(text, "today") || strings.Contains(text, "bugün") { return now }
+
+	count := 0
+	unitIndex := -1
+	fields := strings.Fields(text)
+	for i, field := range fields {
+		if n, err := strconv.Atoi(strings.Trim(field, ",.")); err == nil {
+			count, unitIndex = n, i+1
+			break
+		}
+	}
+	if count > 0 {
+		unit := ""
+		if unitIndex < len(fields) { unit = fields[unitIndex] }
+		switch {
+		case strings.Contains(unit, "year") || strings.Contains(unit, "yıl"):
+			return now.AddDate(-count, 0, 0)
+		case strings.Contains(unit, "month") || strings.Contains(unit, "ay"):
+			return now.AddDate(0, -count, 0)
+		case strings.Contains(unit, "week") || strings.Contains(unit, "hafta"):
+			return now.AddDate(0, 0, -7*count)
+		case strings.Contains(unit, "day") || strings.Contains(unit, "gün"):
+			return now.AddDate(0, 0, -count)
+		case strings.Contains(unit, "hour") || strings.Contains(unit, "saat"):
+			return now.Add(-time.Duration(count) * time.Hour)
+		case strings.Contains(unit, "minute") || strings.Contains(unit, "dakika"):
+			return now.Add(-time.Duration(count) * time.Minute)
+		}
+	}
+	for _, layout := range []string{"Jan 2, 2006", "January 2, 2006", "2 Jan 2006", "2006-01-02"} {
+		if parsed, err := time.ParseInLocation(layout, value, time.UTC); err == nil { return parsed }
+	}
+	return time.Time{}
+}
+
+func extractYouTubeChannelThumbnail(renderer map[string]any) string {
+	supported, _ := renderer["channelThumbnailSupportedRenderers"].(map[string]any)
+	channel, _ := supported["channelThumbnailWithLinkRenderer"].(map[string]any)
+	thumbnail, _ := channel["thumbnail"].(map[string]any)
+	thumbnails, _ := thumbnail["thumbnails"].([]any)
+	for i := len(thumbnails) - 1; i >= 0; i-- {
+		item, _ := thumbnails[i].(map[string]any)
+		if imageURL, ok := item["url"].(string); ok && strings.HasPrefix(imageURL, "https://") {
+			return imageURL
+		}
+	}
+	return ""
 }
 
 // SearchYouTubeInnertube searches YouTube via Innertube API and returns matching videos.
@@ -1588,13 +1645,18 @@ func SearchYouTubeInnertube(ctx context.Context, query string) []YouTubeSearchRe
 					title := extractRunsText(vr["title"])
 					channel := extractRunsText(vr["ownerText"])
 					channelID := findYouTubeBrowseID(vr["ownerText"])
+					channelThumbnail := extractYouTubeChannelThumbnail(vr)
+					publishedText := extractRunsText(vr["publishedTimeText"])
 					dur := extractRunsText(vr["lengthText"])
 					results = append(results, YouTubeSearchResult{
-						VideoID:     vid,
-						Title:       title,
-						Channel:     channel,
-						ChannelID:   channelID,
-						Duration:    dur,
+						VideoID:          vid,
+						Title:            title,
+						Channel:          channel,
+						ChannelID:        channelID,
+						ChannelThumbnail: channelThumbnail,
+						Duration:         dur,
+						PublishedAt:      parseYouTubePublishedText(publishedText),
+						PublishedText:    publishedText,
 						DurationSec: parseDurationSeconds(dur),
 					})
 				}

@@ -158,6 +158,19 @@ func (h *Handler) handleYouTubeAPI(w http.ResponseWriter, r *http.Request, path 
 			// Innertube is a fallback for hosts that do not have yt-dlp installed,
 			// and for transient yt-dlp/search failures.
 			results = providers.SearchYouTubeInnertube(ctx, q)
+		} else {
+			// yt-dlp's flat search entries often omit channel avatars. Enrich from
+			// YouTube's search renderer without holding up the results for long.
+			needsAvatars := false
+			for _, item := range results { if item.ChannelID != "" && item.ChannelThumbnail == "" { needsAvatars = true; break } }
+			if needsAvatars {
+				avatarCtx, avatarCancel := context.WithTimeout(ctx, 3*time.Second)
+				avatarResults := providers.SearchYouTubeInnertube(avatarCtx, q)
+				avatarCancel()
+				byVideoID := make(map[string]string, len(avatarResults))
+				for _, item := range avatarResults { if safe := safeYouTubeChannelThumbnail(item.ChannelThumbnail); safe != "" { byVideoID[item.VideoID] = safe } }
+				for i := range results { if results[i].ChannelThumbnail == "" { results[i].ChannelThumbnail = byVideoID[results[i].VideoID] } }
+			}
 		}
 		videos := make([]youtube.Video, 0, len(results))
 		for _, v := range results {
@@ -166,9 +179,31 @@ func (h *Handler) handleYouTubeAPI(w http.ResponseWriter, r *http.Request, path 
 			if thumbnail == "" {
 				thumbnail = "https://i.ytimg.com/vi/" + url.PathEscape(v.VideoID) + "/hqdefault.jpg"
 			}
-			videos = append(videos, youtube.Video{ID: v.VideoID, Title: v.Title, Channel: v.Channel, ChannelID: v.ChannelID, Thumbnail: thumbnail, Duration: v.Duration})
+			videos = append(videos, youtube.Video{ID: v.VideoID, Title: v.Title, Channel: v.Channel, ChannelID: v.ChannelID, ChannelThumbnail: safeYouTubeChannelThumbnail(v.ChannelThumbnail), Thumbnail: thumbnail, Duration: v.Duration, PublishedAt: v.PublishedAt, PublishedText: v.PublishedText})
 		}
 		writeJSON(videos)
+	case path == "/youtube/channel" && r.Method == http.MethodGet:
+		channelID := strings.TrimSpace(r.URL.Query().Get("id"))
+		if !validChannelID(channelID) { fail(http.StatusBadRequest, fmt.Errorf("invalid YouTube channel ID")); return }
+		channelName := strings.TrimSpace(r.URL.Query().Get("name"))
+		if len(channelName) > 120 { channelName = "" }
+		channelThumbnail := safeYouTubeChannelThumbnail(r.URL.Query().Get("thumbnail"))
+		if profile, profileErr := store.Profile(user, profileID); profileErr == nil {
+			for _, followed := range profile.Subscriptions {
+				if followed.ID == channelID {
+					if channelName == "" { channelName = followed.Name }
+					if channelThumbnail == "" { channelThumbnail = safeYouTubeChannelThumbnail(followed.Thumbnail) }
+					break
+				}
+			}
+		}
+		videos := h.fetchYouTubeFeed(r.Context(), []youtube.Channel{{ID: channelID, Name: channelName, Thumbnail: channelThumbnail}})
+		if len(videos) > 0 {
+			if videos[0].Channel != "" { channelName = videos[0].Channel }
+			if channelThumbnail == "" { channelThumbnail = safeYouTubeChannelThumbnail(videos[0].ChannelThumbnail) }
+		}
+		if channelName == "" { channelName = channelID }
+		writeJSON(map[string]any{"id": channelID, "name": channelName, "thumbnail": channelThumbnail, "videos": videos})
 	case path == "/youtube/library" && r.Method == http.MethodGet:
 		p, e := store.Profile(user, profileID)
 		if e != nil { fail(http.StatusNotFound, e); return }
@@ -184,11 +219,11 @@ func (h *Handler) handleYouTubeAPI(w http.ResponseWriter, r *http.Request, path 
 		default: fail(http.StatusBadRequest, youtube.ErrInvalid)
 		}
 	case path == "/youtube/subscriptions" && r.Method == http.MethodPost:
-		var body struct { ProfileID string `json:"profile_id"`; ChannelID string `json:"channel_id"`; ChannelName string `json:"channel_name"` }
+		var body struct { ProfileID string `json:"profile_id"`; ChannelID string `json:"channel_id"`; ChannelName string `json:"channel_name"`; ChannelThumbnail string `json:"channel_thumbnail"` }
 		if json.NewDecoder(r.Body).Decode(&body) != nil { fail(http.StatusBadRequest, youtube.ErrInvalid); return }
 		pid := body.ProfileID; if pid == "" { pid = profileID }
 		if !validChannelID(body.ChannelID) { fail(http.StatusBadRequest, fmt.Errorf("enter a YouTube channel ID beginning with UC")); return }
-		if e := store.Follow(user, pid, body.ChannelID, body.ChannelName); e != nil { fail(http.StatusBadRequest, e); return }
+		if e := store.Follow(user, pid, body.ChannelID, body.ChannelName, safeYouTubeChannelThumbnail(body.ChannelThumbnail)); e != nil { fail(http.StatusBadRequest, e); return }
 		writeJSON(map[string]string{"status":"ok"})
 	case strings.HasPrefix(path, "/youtube/subscriptions/") && r.Method == http.MethodDelete:
 		id := strings.TrimPrefix(path, "/youtube/subscriptions/")
@@ -198,12 +233,14 @@ func (h *Handler) handleYouTubeAPI(w http.ResponseWriter, r *http.Request, path 
 		var body struct { ProfileID string `json:"profile_id"`; Video youtube.Video `json:"video"` }
 		if json.NewDecoder(r.Body).Decode(&body) != nil { fail(http.StatusBadRequest, youtube.ErrInvalid); return }
 		pid := body.ProfileID; if pid == "" { pid = profileID }
+		body.Video.ChannelThumbnail = safeYouTubeChannelThumbnail(body.Video.ChannelThumbnail)
 		if e := store.RecordWatch(user, pid, body.Video); e != nil { fail(http.StatusBadRequest, e); return }
 		writeJSON(map[string]string{"status":"ok"})
 	case path == "/youtube/watch-later" && r.Method == http.MethodPost:
 		var body struct { ProfileID string `json:"profile_id"`; Video youtube.Video `json:"video"` }
 		if json.NewDecoder(r.Body).Decode(&body) != nil { fail(http.StatusBadRequest, youtube.ErrInvalid); return }
 		pid := body.ProfileID; if pid == "" { pid = profileID }
+		body.Video.ChannelThumbnail = safeYouTubeChannelThumbnail(body.Video.ChannelThumbnail)
 		if e := store.AddWatchLater(user, pid, body.Video); e != nil { fail(http.StatusBadRequest, e); return }
 		writeJSON(map[string]string{"status":"ok"})
 	case strings.HasPrefix(path, "/youtube/watch-later/") && r.Method == http.MethodDelete:
@@ -255,6 +292,18 @@ func validChannelID(id string) bool {
 	return true
 }
 
+func safeYouTubeChannelThumbnail(raw string) string {
+	parsed, err := url.Parse(strings.TrimSpace(raw))
+	if err != nil || parsed.Scheme != "https" || parsed.User != nil || parsed.Port() != "" {
+		return ""
+	}
+	host := strings.ToLower(parsed.Hostname())
+	if host == "yt3.googleusercontent.com" || strings.HasSuffix(host, ".googleusercontent.com") || host == "yt3.ggpht.com" || strings.HasSuffix(host, ".ggpht.com") {
+		return parsed.String()
+	}
+	return ""
+}
+
 func (h *Handler) fetchYouTubeFeed(ctx context.Context, channels []youtube.Channel) []youtube.Video {
 	if len(channels) > 20 { channels = channels[:20] }
 	ctx, cancel := context.WithTimeout(ctx, 12*time.Second)
@@ -279,7 +328,7 @@ func (h *Handler) fetchYouTubeFeed(ctx context.Context, channels []youtube.Chann
 			for _, item := range feed.Entries {
 				if item.VideoID == "" { continue }
 				name := strings.TrimSpace(item.Author.Name); if name == "" { name = c.Name }
-				videos = append(videos, youtube.Video{ID:item.VideoID, Title:strings.TrimSpace(item.Title), Channel:name, ChannelID:c.ID, Thumbnail:"https://i.ytimg.com/vi/"+url.PathEscape(item.VideoID)+"/hqdefault.jpg", PublishedAt:item.Published})
+				videos = append(videos, youtube.Video{ID:item.VideoID, Title:strings.TrimSpace(item.Title), Channel:name, ChannelID:c.ID, ChannelThumbnail:safeYouTubeChannelThumbnail(c.Thumbnail), Thumbnail:"https://i.ytimg.com/vi/"+url.PathEscape(item.VideoID)+"/hqdefault.jpg", PublishedAt:item.Published})
 			}
 			ch <- result{videos:videos}
 		}()

@@ -12,6 +12,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 )
 
 var ErrYouTubeDLPNotInstalled = errors.New("yt-dlp is not installed; install yt-dlp and make it available on PATH")
@@ -24,6 +25,21 @@ const maxYouTubeDLPOutput = 12 << 20
 type YouTubeDLPResult struct {
 	Title   string
 	Sources []StreamSource
+}
+
+func youtubeDLPVideoDate(uploadDate string, timestamp, releaseTimestamp int64) time.Time {
+	if releaseTimestamp > 0 {
+		return time.Unix(releaseTimestamp, 0).UTC()
+	}
+	if timestamp > 0 {
+		return time.Unix(timestamp, 0).UTC()
+	}
+	if uploadDate != "" {
+		if parsed, err := time.ParseInLocation("20060102", uploadDate, time.UTC); err == nil {
+			return parsed
+		}
+	}
+	return time.Time{}
 }
 
 type ytDLPFormat struct {
@@ -59,12 +75,16 @@ type ytDLPVideoInfo struct {
 	Channel     string            `json:"channel"`
 	Uploader    string            `json:"uploader"`
 	ChannelID   string            `json:"channel_id"`
-	UploaderID  string            `json:"uploader_id"`
-	Thumbnail   string            `json:"thumbnail"`
+	UploaderID      string            `json:"uploader_id"`
+	ChannelThumbnail string            `json:"channel_thumbnail"`
+	Thumbnail       string            `json:"thumbnail"`
 	Thumbnails  []struct {
 		URL string `json:"url"`
 	} `json:"thumbnails"`
-	Duration float64 `json:"duration"`
+	Duration         float64 `json:"duration"`
+	UploadDate       string  `json:"upload_date"`
+	Timestamp        int64   `json:"timestamp"`
+	ReleaseTimestamp int64   `json:"release_timestamp"`
 }
 
 // ResolveYouTubeDLP asks yt-dlp for the available formats and keeps only direct
@@ -130,8 +150,9 @@ func SearchYouTubeDLP(ctx context.Context, query string, limit int) ([]YouTubeSe
 		}
 		results = append(results, YouTubeSearchResult{
 			VideoID: entry.ID, Title: entry.Title, Channel: channel,
-			ChannelID: channelID, Duration: formatYouTubeDLPDuration(entry.Duration),
+			ChannelID: channelID, ChannelThumbnail: entry.ChannelThumbnail, Duration: formatYouTubeDLPDuration(entry.Duration),
 			DurationSec: youtubeDLPDurationSeconds(entry.Duration), Thumbnail: thumbnail,
+			PublishedAt: youtubeDLPVideoDate(entry.UploadDate, entry.Timestamp, entry.ReleaseTimestamp),
 		})
 	}
 	return results, nil

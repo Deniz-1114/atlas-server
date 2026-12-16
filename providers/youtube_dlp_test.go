@@ -52,7 +52,7 @@ func TestYouTubeDLPResolversParseJSONFromConfiguredBinary(t *testing.T) {
 	binary := filepath.Join(t.TempDir(), "fake-yt-dlp")
 	script := `#!/bin/sh
 case "$*" in
-  *ytsearch*) printf '%s' '{"entries":[{"id":"abcdefghijk","title":"Search result","channel":"Creator","channel_id":"UC0123456789012345678901","duration":65.4,"thumbnail":"https://i.ytimg.com/example.jpg"}]}' ;;
+  *ytsearch*) printf '%s' '{"entries":[{"id":"abcdefghijk","title":"Search result","channel":"Creator","channel_id":"UC0123456789012345678901","duration":65.4,"upload_date":"20250102","thumbnail":"https://i.ytimg.com/example.jpg"}]}' ;;
   *) printf '%s' '{"id":"abcdefghijk","title":"Resolved video","formats":[{"url":"https://rr.googlevideo.com/videoplayback?itag=18","ext":"mp4","protocol":"https","height":360,"vcodec":"avc1","acodec":"mp4a"}]}' ;;
 esac
 `
@@ -65,7 +65,7 @@ esac
 	if err != nil {
 		t.Fatalf("SearchYouTubeDLP returned error: %v", err)
 	}
-	if len(results) != 1 || results[0].VideoID != "abcdefghijk" || results[0].Thumbnail != "https://i.ytimg.com/example.jpg" || results[0].DurationSec != 65 {
+	if len(results) != 1 || results[0].VideoID != "abcdefghijk" || results[0].Thumbnail != "https://i.ytimg.com/example.jpg" || results[0].DurationSec != 65 || results[0].PublishedAt.Format("2006-01-02") != "2025-01-02" {
 		t.Fatalf("unexpected search results: %#v", results)
 	}
 

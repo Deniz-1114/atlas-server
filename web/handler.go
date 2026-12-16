@@ -4002,16 +4002,10 @@ const material3HTML = `<!DOCTYPE html>
     }
 
     /* TubeHaus-inspired YouTube browsing: compact search, sticky chips, and a classic video feed. */
-    .atlas-yt-topbar { display:flex; align-items:center; justify-content:center; gap:20px; width:100%; margin:0 auto 14px; }
+    .atlas-yt-topbar { position:relative; display:flex; align-items:center; justify-content:center; gap:14px; width:100%; margin:0 auto 14px; padding-right:50px; }
     .atlas-yt-search { flex:1; min-width:0; margin:0; max-width:728px; }
-    .atlas-yt-search .m3-search-bar { height:40px; border:1px solid var(--md-sys-color-outline-variant); border-radius:2px 0 0 2px; background:var(--md-sys-color-surface); box-shadow:inset 1px 2px 3px #0000000d; }
-    .atlas-yt-search .m3-search-bar:focus-within { border-color:var(--md-sys-color-primary); }
-    .atlas-yt-search .m3-search-bar > .m3-icon { display:none; }
-    .atlas-yt-search .m3-search-input { padding:0 10px; font-size:16px; }
-    .atlas-yt-search .m3-icon-btn { width:64px; height:40px; flex:0 0 64px; border:1px solid var(--md-sys-color-outline-variant); border-radius:0 2px 2px 0; background:var(--md-sys-color-surface-container); }
-    .atlas-yt-search .m3-icon-btn:hover { background:var(--md-sys-color-surface-container-high); }
-    .atlas-yt-profile-control { position:relative; flex:0 0 auto; }
-    .atlas-yt-avatar { display:flex; width:36px; height:36px; align-items:center; justify-content:center; border:0; border-radius:50%; background:var(--md-sys-color-secondary-container); color:var(--md-sys-color-on-secondary-container); font-size:14px; font-weight:700; cursor:pointer; }
+    .atlas-yt-profile-control { position:absolute; right:0; top:50%; flex:0 0 auto; transform:translateY(-50%); }
+    .atlas-yt-avatar { display:flex; width:38px; height:38px; align-items:center; justify-content:center; border:0; border-radius:50%; background:var(--md-sys-color-primary); color:var(--md-sys-color-on-primary); font-size:14px; font-weight:700; cursor:pointer; }
     .atlas-yt-avatar:hover { filter:brightness(1.08); }
     .atlas-yt-profile-menu { position:absolute; z-index:30; top:calc(100% + 10px); right:0; width:min(280px, calc(100vw - 36px)); padding:8px; border:1px solid var(--md-sys-color-outline-variant); border-radius:8px; background:var(--md-sys-color-surface-container-high); box-shadow:0 4px 24px #0004; }
     .atlas-yt-profile-menu[hidden] { display:none !important; }
@@ -4039,7 +4033,12 @@ const material3HTML = `<!DOCTYPE html>
     .atlas-yt-card:hover .atlas-yt-watch-overlay,.atlas-yt-watch-overlay:focus-visible { opacity:1; }
     .atlas-yt-watch-overlay svg { width:20px; height:20px; fill:currentColor; }
     .atlas-yt-card-body { display:flex; align-items:flex-start; gap:12px; padding:12px 0 0; }
-    .atlas-yt-channel-avatar { display:grid; width:36px; height:36px; flex:0 0 36px; place-items:center; border-radius:50%; background:var(--md-sys-color-secondary-container); color:var(--md-sys-color-on-secondary-container); font-size:12px; font-weight:700; }
+    .atlas-yt-channel-avatar { position:relative; display:grid; width:36px; height:36px; flex:0 0 36px; overflow:hidden; place-items:center; border-radius:50%; background:var(--md-sys-color-secondary-container); color:var(--md-sys-color-on-secondary-container); font-size:12px; font-weight:700; }
+    .atlas-yt-channel-image { position:absolute; inset:0; z-index:1; width:100%; height:100%; border-radius:inherit; object-fit:cover; }
+    .atlas-yt-avatar-letter { position:relative; z-index:0; }
+    button.atlas-yt-channel-avatar { padding:0; border:0; cursor:pointer; }
+    .atlas-yt-channel-link { display:inline; padding:0; border:0; background:transparent; color:var(--md-sys-color-on-surface-variant); font:inherit; text-align:left; cursor:pointer; }
+    .atlas-yt-channel-link:hover { color:var(--md-sys-color-primary); text-decoration:underline; }
     .atlas-yt-card-copy { min-width:0; flex:1; }
     .atlas-yt-card-title { display:-webkit-box; overflow:hidden; -webkit-box-orient:vertical; -webkit-line-clamp:2; font-size:14px; font-weight:550; line-height:20px; color:var(--md-sys-color-on-surface); margin:0 0 5px; cursor:pointer; }
     .atlas-yt-card-title:hover { color:var(--md-sys-color-on-surface); }
@@ -4052,10 +4051,24 @@ const material3HTML = `<!DOCTYPE html>
     .atlas-yt-channel-card .atlas-yt-channel-avatar { width:48px; height:48px; flex-basis:48px; font-size:15px; }
     .atlas-yt-unfollow { border:0; border-radius:18px; background:var(--md-sys-color-surface-container-high); color:var(--md-sys-color-on-surface); font-weight:650; }
     .atlas-yt-unfollow:hover { background:var(--md-sys-color-surface-container-highest); }
-    .atlas-yt-watch-dialog { overflow:hidden; border:1px solid #ffffff18; border-radius:8px; background:var(--md-sys-color-surface); color:var(--md-sys-color-on-surface); }
-    .atlas-yt-watch-dialog .m3-dialog-header { background:var(--md-sys-color-surface); }
-    .atlas-yt-watch-dialog .m3-dialog-title { color:var(--md-sys-color-on-surface); }
-    .atlas-yt-watch-layout { display:grid; grid-template-columns:minmax(0,1fr) minmax(280px,360px); align-items:start; gap:24px; max-height:calc(100vh - 150px); overflow:auto; padding:0 24px 24px; }
+    .atlas-yt-watch-page { width:100%; }
+    .atlas-yt-watch-page[hidden],.atlas-yt-channel-page[hidden] { display:none !important; }
+    .atlas-yt-channel-page { width:100%; }
+    .atlas-yt-channel-header { display:flex; align-items:center; gap:18px; margin:8px 0 20px; padding-bottom:18px; border-bottom:1px solid var(--md-sys-color-outline-variant); }
+    .atlas-yt-channel-identity { display:flex; min-width:0; flex:1; align-items:center; gap:18px; }
+    .atlas-yt-channel-identity .atlas-yt-channel-avatar { width:96px; height:96px; flex-basis:96px; font-size:26px; }
+    .atlas-yt-channel-identity h2 { margin:0 0 6px; overflow:hidden; font-size:24px; font-weight:650; text-overflow:ellipsis; white-space:nowrap; }
+    .atlas-yt-channel-header > .m3-pill-btn.primary { min-height:38px; border-radius:20px; padding:0 18px; }
+    .atlas-yt-channel-filters { display:flex; flex-wrap:wrap; align-items:center; gap:12px; margin:0 0 20px; }
+    .atlas-yt-channel-search { flex:1 1 250px; min-width:200px; margin:0; }
+    .atlas-yt-channel-search .m3-search-input { min-width:0; }
+    .atlas-yt-channel-filters select { min-height:40px; }
+    .atlas-yt-channel-date-filters { margin:0; }
+    .atlas-yt-watch-header { display:flex; align-items:center; gap:16px; margin:8px 0 18px; }
+    .atlas-yt-watch-header h2 { min-width:0; margin:0; overflow:hidden; color:var(--md-sys-color-on-surface); font-size:20px; font-weight:600; text-overflow:ellipsis; white-space:nowrap; }
+    .atlas-yt-back-button { flex:0 0 auto; border:0; border-radius:20px; background:var(--md-sys-color-surface-container-high); }
+    .atlas-yt-back-button:hover { background:var(--md-sys-color-surface-container-highest); }
+    .atlas-yt-watch-layout { display:grid; grid-template-columns:minmax(0,1fr) minmax(280px,360px); align-items:start; gap:24px; padding:0 0 24px; }
     .atlas-yt-watch-main { min-width:0; }
     .atlas-yt-player-frame { overflow:hidden; border-radius:8px; background:#000; }
     .atlas-yt-player-video { display:block; width:100%; aspect-ratio:16/9; max-height:calc(100vh - 220px); background:#000; object-fit:contain; }
@@ -4080,8 +4093,9 @@ const material3HTML = `<!DOCTYPE html>
     #ytEmpty[hidden] { display:none !important; }
     @media(max-width:1100px) { .atlas-yt-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } }
     @media(max-width:840px) { .atlas-yt-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:30px 14px; } .atlas-yt-watch-layout { grid-template-columns:minmax(0,1fr) 280px; gap:16px; padding-right:16px; padding-left:16px; } .atlas-yt-watch-actions { gap:6px; } }
-    @media(max-width:650px) { .atlas-yt-topbar { gap:10px; } .atlas-yt-avatar { width:36px; height:36px; } .atlas-yt-search .m3-search-bar { height:40px; } .atlas-yt-search .m3-icon-btn { width:46px; flex-basis:46px; } .atlas-yt-toolbar { margin-right:-16px; margin-left:-16px; padding-right:16px; padding-left:16px; } .atlas-yt-grid { grid-template-columns:1fr; gap:22px; } .atlas-yt-thumb-wrap { border-radius:6px; } .atlas-yt-card-body { gap:10px; padding-top:9px; } .atlas-yt-card-title { font-size:14px; } .atlas-yt-watch-layout { grid-template-columns:minmax(0,1fr); gap:18px; max-height:calc(100vh - 130px); padding:0 12px 16px; } .atlas-yt-player-video { max-height:calc(100vh - 240px); } .atlas-yt-watch-channel { align-items:flex-start; flex-wrap:wrap; } .atlas-yt-watch-channel-copy { padding-top:4px; } .atlas-yt-watch-actions { width:100%; padding-left:52px; } .atlas-yt-next-card { grid-template-columns:minmax(100px,38%) minmax(0,1fr); } }
-    @media(max-width:380px) { .atlas-yt-profile-menu { right:-4px; } .atlas-yt-watch-dialog { width:calc(100vw - 16px) !important; } }
+    @media(max-width:650px) { .atlas-yt-topbar { gap:10px; } .atlas-yt-avatar { width:36px; height:36px; } .atlas-yt-toolbar { margin-right:-16px; margin-left:-16px; padding-right:16px; padding-left:16px; } .atlas-yt-grid { grid-template-columns:1fr; gap:22px; } .atlas-yt-thumb-wrap { border-radius:6px; } .atlas-yt-card-body { gap:10px; padding-top:9px; } .atlas-yt-card-title { font-size:14px; } .atlas-yt-watch-layout { grid-template-columns:minmax(0,1fr); gap:18px; padding:0 0 16px; } .atlas-yt-player-video { max-height:calc(100vh - 240px); } .atlas-yt-watch-channel { align-items:flex-start; flex-wrap:wrap; } .atlas-yt-watch-channel-copy { padding-top:4px; } .atlas-yt-watch-actions { width:100%; padding-left:52px; } .atlas-yt-next-card { grid-template-columns:minmax(100px,38%) minmax(0,1fr); } }
+    @media(max-width:650px) { .atlas-yt-channel-header { gap:10px; flex-wrap:wrap; } .atlas-yt-channel-identity { order:-1; flex-basis:100%; gap:12px; } .atlas-yt-channel-identity .atlas-yt-channel-avatar { width:72px; height:72px; flex-basis:72px; } .atlas-yt-channel-identity h2 { font-size:20px; } .atlas-yt-channel-search { flex-basis:100%; } .atlas-yt-channel-date-filters { max-width:100%; overflow-x:auto; flex-wrap:nowrap; } }
+    @media(max-width:380px) { .atlas-yt-profile-menu { right:-4px; } }
   </style>
   <script>
     (function() {
@@ -4711,38 +4725,49 @@ const material3HTML = `<!DOCTYPE html>
             </div>
           </div>
 
+          <div id="ytWatchPage" class="atlas-yt-watch-page" hidden>
+            <div class="atlas-yt-watch-header">
+              <button class="m3-pill-btn atlas-yt-back-button" type="button" onclick="ytClosePlayer()"><svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg><span data-tr="Sonuçlara dön" data-en="Back to results">Sonuçlara dön</span></button>
+              <h2 id="ytPlayingTitle">YouTube</h2>
+            </div>
+            <div class="atlas-yt-watch-layout">
+              <section class="atlas-yt-watch-main">
+                <div class="atlas-yt-player-frame"><video id="ytPlayerVideo" class="atlas-yt-player-video" controls playsinline preload="metadata"></video><div id="ytPlayerStatus" role="status" class="atlas-yt-player-status" hidden></div></div>
+                <div class="atlas-yt-watch-channel">
+                  <span id="ytPlayingChannelAvatar" class="atlas-yt-channel-avatar" aria-hidden="true">Y</span>
+                  <div class="atlas-yt-watch-channel-copy"><button id="ytPlayingChannel" class="atlas-yt-channel-link" type="button" onclick="ytOpenChannelFromVideo(ytPlayingIndex)">YouTube</button><span data-tr="Video kanalı" data-en="Video channel">Video kanalı</span></div>
+                  <div class="atlas-yt-watch-actions">
+                    <button class="m3-pill-btn" type="button" onclick="ytAddCurrentWatchLater()" data-tr="Daha sonra izle" data-en="Watch later">Daha sonra izle</button>
+                    <button id="ytSubscribeCurrent" class="m3-pill-btn primary" type="button" onclick="ytFollowCurrentChannel()" data-tr="Abone ol" data-en="Subscribe">Abone ol</button>
+                  </div>
+                </div>
+              </section>
+              <aside class="atlas-yt-upnext"><h3 data-tr="Sıradaki videolar" data-en="Up next">Sıradaki videolar</h3><div id="ytUpNext"></div></aside>
+            </div>
+          </div>
+          <div id="ytChannelPage" class="atlas-yt-channel-page" hidden>
+            <div class="atlas-yt-channel-header">
+              <button class="m3-pill-btn atlas-yt-back-button" type="button" onclick="ytCloseChannelPage()"><svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg><span data-tr="Sonuçlara dön" data-en="Back to results">Sonuçlara dön</span></button>
+              <div class="atlas-yt-channel-identity"><span id="ytChannelPageAvatar" class="atlas-yt-channel-avatar">Y</span><div><h2 id="ytChannelPageName">YouTube channel</h2><div id="ytChannelPageId" class="atlas-yt-card-meta"></div></div></div>
+              <button id="ytChannelSubscribe" class="m3-pill-btn primary" type="button" onclick="ytToggleChannelSubscription()" data-tr="Abone ol" data-en="Subscribe">Abone ol</button>
+            </div>
+            <div class="atlas-yt-channel-filters">
+              <label class="m3-search-bar atlas-yt-channel-search"><svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 14 9.5 14 14 11.99 14 9.5 11.99 5 9.5 5z"/></svg><input id="ytChannelSearch" class="m3-search-input" type="search" placeholder="Search this channel" data-placeholder-tr="Bu kanalda ara" data-placeholder-en="Search this channel" oninput="ytRenderChannelPage()"></label>
+              <select id="ytChannelSort" class="m3-card-select" aria-label="Sort videos" onchange="ytRenderChannelPage()"><option value="newest" data-tr="En yeni" data-en="Newest">En yeni</option><option value="oldest" data-tr="En eski" data-en="Oldest">En eski</option><option value="title" data-tr="Başlık" data-en="Title">Başlık</option></select>
+              <div class="m3-chips-row atlas-yt-channel-date-filters" id="ytChannelDateFilters">
+                <button class="m3-filter-chip active" data-range="all" onclick="ytSetChannelRange('all',this)" data-tr="Tümü" data-en="All">Tümü</button>
+                <button class="m3-filter-chip" data-range="month" onclick="ytSetChannelRange('month',this)" data-tr="Son 30 gün" data-en="Last 30 days">Son 30 gün</button>
+                <button class="m3-filter-chip" data-range="year" onclick="ytSetChannelRange('year',this)" data-tr="Son yıl" data-en="Past year">Son yıl</button>
+              </div>
+            </div>
+            <div id="ytChannelResults" class="atlas-yt-grid"></div>
+            <div id="ytChannelEmpty" class="m3-empty-state" role="status" hidden><p></p></div>
+          </div>
           <div id="ytResults" class="atlas-yt-grid"></div>
           <div id="ytEmpty" class="m3-empty-state" role="status"><svg class="m3-empty-icon" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 15h2v-2h-2v2zm0-4h2V7h-2v6z"/></svg><p data-tr="Bir profil seçin veya YouTube'da arama yapın." data-en="Choose a profile or search YouTube.">Bir profil seçin veya YouTube'da arama yapın.</p></div>
         </section>
       </main>
     </div>
-
-
-  <div class="m3-scrim" id="ytPlayerModal" onclick="if(event.target===this) ytClosePlayer()">
-    <div class="m3-dialog atlas-yt-watch-dialog" style="max-width:1400px;width:calc(100vw - 40px);overflow:hidden;">
-      <div class="m3-dialog-header">
-        <div class="m3-dialog-title" id="ytPlayingTitle">YouTube</div>
-        <div style="display:flex;align-items:center;gap:8px;">
-          <a id="ytOpenOriginal" class="m3-pill-btn" target="_blank" rel="noopener noreferrer" data-tr="YouTube'da aç" data-en="Open on YouTube">YouTube'da aç</a>
-          <button class="m3-icon-btn" onclick="ytClosePlayer()" aria-label="Close"><svg class="m3-icon" viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg></button>
-        </div>
-      </div>
-      <div class="atlas-yt-watch-layout">
-        <section class="atlas-yt-watch-main">
-          <div class="atlas-yt-player-frame"><video id="ytPlayerVideo" class="atlas-yt-player-video" controls playsinline preload="metadata"></video><div id="ytPlayerStatus" role="status" class="atlas-yt-player-status" hidden></div></div>
-          <div class="atlas-yt-watch-channel">
-            <span id="ytPlayingChannelAvatar" class="atlas-yt-channel-avatar" aria-hidden="true">YT</span>
-            <div class="atlas-yt-watch-channel-copy"><strong id="ytPlayingChannel">YouTube</strong><span data-tr="Video kanalı" data-en="Video channel">Video kanalı</span></div>
-            <div class="atlas-yt-watch-actions">
-              <button class="m3-pill-btn" type="button" onclick="ytAddCurrentWatchLater()" data-tr="Daha sonra izle" data-en="Watch later">Daha sonra izle</button>
-              <button id="ytSubscribeCurrent" class="m3-pill-btn primary" type="button" onclick="ytFollowCurrentChannel()" data-tr="Abone ol" data-en="Subscribe">Abone ol</button>
-            </div>
-          </div>
-        </section>
-        <aside class="atlas-yt-upnext"><h3 data-tr="Sıradaki videolar" data-en="Up next">Sıradaki videolar</h3><div id="ytUpNext"></div></aside>
-      </div>
-    </div>
-  </div>
 
     <!-- Mobile Bottom Navigation Bar (< 840px) -->
     <nav class="m3-bottom-nav" aria-label="Mobile navigation">
@@ -5252,6 +5277,14 @@ const material3HTML = `<!DOCTYPE html>
     let ytHlsPlayer = null;
     let ytStreamRequest = 0;
     let ytPlayingIndex = -1;
+    let ytPlaybackFromChannel = false;
+    let ytChannelItems = [];
+    let ytChannelInfo = null;
+    let ytChannelRange = 'all';
+    let ytChannelRequest = 0;
+    let ytChannelReturnItems = null;
+    let ytChannelReturnSearchMode = false;
+    let ytChannelReturnView = 'home';
     let ytFollowedChannelIDs = new Set();
 
     // Unified crisp 24x24 inline SVG icon system (zero emojis)
@@ -5337,6 +5370,42 @@ const material3HTML = `<!DOCTYPE html>
       var parts = cleaned.split(/\s+/).filter(Boolean);
       if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
       return (cleaned.slice(0, 3) || 'TV').toUpperCase();
+    }
+
+    function ytInitial(name) {
+      var first = String(name || 'Y').trim().match(/[\p{L}\p{N}]/u);
+      return first ? first[0].toLocaleUpperCase() : 'Y';
+    }
+
+    function ytChannelAvatarMarkup(name, thumbnail, id, action) {
+      var tag = action ? 'button' : 'span';
+      var attrs = (id ? ' id="' + ytEscape(id) + '"' : '') + (action ? ' type="button" onclick="' + action + '" title="' + ytEscape(name || 'YouTube') + '" aria-label="Open ' + ytEscape(name || 'YouTube') + ' channel"' : ' aria-hidden="true"');
+      var image = thumbnail ? '<img class="atlas-yt-channel-image" loading="lazy" src="' + ytEscape(thumbnail) + '" alt="" onerror="this.style.display=\'none\'">' : '';
+      return '<' + tag + attrs + ' class="atlas-yt-channel-avatar"><span class="atlas-yt-avatar-letter">' + ytEscape(ytInitial(name)) + '</span>' + image + '</' + tag + '>';
+    }
+
+    function ytPublishedTimestamp(video) {
+      if (!video || !video.published_at) return 0;
+      var timestamp = new Date(video.published_at).getTime();
+      return Number.isFinite(timestamp) && new Date(timestamp).getUTCFullYear() >= 1970 ? timestamp : 0;
+    }
+
+    function ytPublishedLabel(video) {
+      var timestamp = ytPublishedTimestamp(video);
+      if (!timestamp) return video.published_text || '';
+      var date = new Date(timestamp);
+      var elapsed = Math.max(0, Date.now() - date.getTime());
+      var minutes = Math.floor(elapsed / 60000);
+      var hours = Math.floor(elapsed / 3600000);
+      var days = Math.floor(elapsed / 86400000);
+      var value, unit;
+      if (minutes < 60) { value = Math.max(1, minutes); unit = 'minute'; }
+      else if (hours < 24) { value = hours; unit = 'hour'; }
+      else if (days < 30) { value = days; unit = 'day'; }
+      else if (days < 365) { value = Math.floor(days / 30); unit = 'month'; }
+      else { value = Math.floor(days / 365); unit = 'year'; }
+      try { return new Intl.RelativeTimeFormat(isEn() ? 'en' : 'tr', { numeric: 'auto' }).format(-value, unit); }
+      catch (e) { return date.toLocaleDateString(); }
     }
 
     function renderMediaSkeletons(count) {
@@ -5930,12 +5999,12 @@ const material3HTML = `<!DOCTYPE html>
       var avatar = document.getElementById('ytProfileAvatar');
       if (!options || !avatar) return;
       var selected = ytProfiles.find(function(profile) { return profile.id === ytProfileId; }) || ytProfiles[0];
-      avatar.textContent = atlasMonogram(selected ? selected.name : 'YouTube');
+      avatar.textContent = ytInitial(selected ? selected.name : 'YouTube');
       avatar.title = selected ? selected.name : t('YouTube profilleri', 'YouTube profiles');
       avatar.setAttribute('aria-label', selected ? selected.name : t('YouTube profilleri', 'YouTube profiles'));
       options.innerHTML = ytProfiles.map(function(profile, index) {
         var active = profile.id === ytProfileId;
-        return '<button type="button" role="menuitemradio" aria-checked="' + active + '" class="atlas-yt-profile-option' + (active ? ' active' : '') + '" onclick="ytSelectProfile(' + index + ')"><span class="atlas-yt-profile-initial">' + ytEscape(atlasMonogram(profile.name)) + '</span><span class="atlas-yt-profile-name">' + ytEscape(profile.name) + '</span>' + (active ? '<span class="atlas-yt-profile-check" aria-hidden="true">✓</span>' : '') + '</button>';
+        return '<button type="button" role="menuitemradio" aria-checked="' + active + '" class="atlas-yt-profile-option' + (active ? ' active' : '') + '" onclick="ytSelectProfile(' + index + ')"><span class="atlas-yt-profile-initial">' + ytEscape(ytInitial(profile.name)) + '</span><span class="atlas-yt-profile-name">' + ytEscape(profile.name) + '</span>' + (active ? '<span class="atlas-yt-profile-check" aria-hidden="true">✓</span>' : '') + '</button>';
       }).join('');
     }
 
@@ -6004,6 +6073,7 @@ const material3HTML = `<!DOCTYPE html>
 
     function ytSearch(event) {
       event.preventDefault();
+      if (!document.getElementById('ytWatchPage').hidden) ytClosePlayer();
       var query = document.getElementById('ytSearchInput').value.trim();
       if (!query) return;
       ytSearchMode = true;
@@ -6029,15 +6099,16 @@ const material3HTML = `<!DOCTYPE html>
       empty.hidden = true;
       if (ytView === 'subscriptions' && !ytSearchMode) {
         results.innerHTML = ytItems.map(function(channel, index) {
-          var initial = ytEscape(atlasMonogram(channel.name || 'YouTube'));
-          return '<div class="atlas-yt-channel-card"><div class="atlas-yt-channel-info"><span class="atlas-yt-channel-avatar" aria-hidden="true">' + initial + '</span><div><div class="atlas-yt-card-title">' + ytEscape(channel.name) + '</div><div class="atlas-yt-card-meta">' + ytEscape(channel.id) + '</div></div></div><button class="m3-pill-btn atlas-yt-unfollow" onclick="ytUnfollow(' + index + ')">' + ytEscape(t('Abone olundu', 'Subscribed')) + '</button></div>';
+          var avatar = ytChannelAvatarMarkup(channel.name || 'YouTube', channel.thumbnail, null, 'ytOpenChannelFromSubscription(' + index + ')');
+          var channelTitle = '<button class="atlas-yt-channel-link" type="button" onclick="ytOpenChannelFromSubscription(' + index + ')">' + ytEscape(channel.name) + '</button>';
+          return '<div class="atlas-yt-channel-card"><div class="atlas-yt-channel-info">' + avatar + '<div>' + channelTitle + '<div class="atlas-yt-card-meta">' + ytEscape(channel.id) + '</div></div></div><button class="m3-pill-btn atlas-yt-unfollow" onclick="ytUnfollow(' + index + ')">' + ytEscape(t('Abone olundu', 'Subscribed')) + '</button></div>';
         }).join('');
         return;
       }
       results.innerHTML = ytItems.map(function(video, index) {
         var thumbnail = video.thumbnail || ('https://i.ytimg.com/vi/' + encodeURIComponent(video.id) + '/hqdefault.jpg');
         var channelName = video.channel || 'YouTube';
-        var initial = ytEscape(atlasMonogram(channelName));
+        var avatar = ytChannelAvatarMarkup(channelName, video.channel_thumbnail, null, video.channel_id ? 'ytOpenChannelFromVideo(' + index + ')' : '');
         var duration = video.duration ? '<span class="atlas-yt-duration">' + ytEscape(video.duration) + '</span>' : '';
         var actions = '';
         if (video.channel_id) {
@@ -6045,9 +6116,10 @@ const material3HTML = `<!DOCTYPE html>
           actions += '<button class="m3-pill-btn' + (followed ? ' is-followed' : '') + '"' + (followed ? ' disabled aria-pressed="true"' : ' onclick="ytFollowFromVideo(' + index + ')"') + '>' + ytEscape(followed ? t('Abone olundu', 'Subscribed') : t('Abone ol', 'Subscribe')) + '</button>';
         }
         if (ytView === 'watch-later' && !ytSearchMode) actions += '<button class="m3-pill-btn" onclick="ytRemoveWatchLater(' + index + ')">' + ytEscape(t('Listeden kaldır', 'Remove from list')) + '</button>';
-        var meta = ytEscape(channelName);
-        if (video.published_at) meta += ' · ' + ytEscape(new Date(video.published_at).toLocaleDateString());
-        return '<article class="atlas-yt-card"><div class="atlas-yt-thumb-wrap" onclick="ytPlay(' + index + ')" onkeydown="if(event.keyCode===13||event.keyCode===32){event.preventDefault();ytPlay(' + index + ')}" role="button" tabindex="0" aria-label="' + ytEscape(t('Oynat: ', 'Play: ') + video.title) + '"><img class="atlas-yt-thumb" loading="lazy" src="' + ytEscape(thumbnail) + '" alt="" onerror="this.onerror=null;this.src=\'/assets/logo.png\'">' + duration + '<button class="atlas-yt-watch-overlay" type="button" title="' + ytEscape(t('Daha sonra izle', 'Watch later')) + '" aria-label="' + ytEscape(t('Daha sonra izle', 'Add to Watch later')) + '" onclick="event.stopPropagation();ytAddWatchLater(' + index + ')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 3H5c-1.1 0-2 .9-2 2v16l9-4 9 4V5c0-1.1-.9-2-2-2zm0 14.9-7-3.1-7 3.1V5h14v12.9z"/></svg></button></div><div class="atlas-yt-card-body"><span class="atlas-yt-channel-avatar" aria-hidden="true">' + initial + '</span><div class="atlas-yt-card-copy"><h3 class="atlas-yt-card-title" onclick="ytPlay(' + index + ')">' + ytEscape(video.title) + '</h3><div class="atlas-yt-card-meta">' + meta + '</div>' + (actions ? '<div class="atlas-yt-actions">' + actions + '</div>' : '') + '</div></div></article>';
+        var meta = video.channel_id ? '<button class="atlas-yt-channel-link" type="button" onclick="ytOpenChannelFromVideo(' + index + ')">' + ytEscape(channelName) + '</button>' : ytEscape(channelName);
+        var publishedLabel = ytPublishedLabel(video);
+        if (publishedLabel) meta += ' · ' + ytEscape(publishedLabel);
+        return '<article class="atlas-yt-card"><div class="atlas-yt-thumb-wrap" onclick="ytPlay(' + index + ')" onkeydown="if(event.keyCode===13||event.keyCode===32){event.preventDefault();ytPlay(' + index + ')}" role="button" tabindex="0" aria-label="' + ytEscape(t('Oynat: ', 'Play: ') + video.title) + '"><img class="atlas-yt-thumb" loading="lazy" src="' + ytEscape(thumbnail) + '" alt="" onerror="this.onerror=null;this.src=\'/assets/logo.png\'">' + duration + '<button class="atlas-yt-watch-overlay" type="button" title="' + ytEscape(t('Daha sonra izle', 'Watch later')) + '" aria-label="' + ytEscape(t('Daha sonra izle', 'Add to Watch later')) + '" onclick="event.stopPropagation();ytAddWatchLater(' + index + ')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 3H5c-1.1 0-2 .9-2 2v16l9-4 9 4V5c0-1.1-.9-2-2-2zm0 14.9-7-3.1-7 3.1V5h14v12.9z"/></svg></button></div><div class="atlas-yt-card-body">' + avatar + '<div class="atlas-yt-card-copy"><h3 class="atlas-yt-card-title" onclick="ytPlay(' + index + ')">' + ytEscape(video.title) + '</h3><div class="atlas-yt-card-meta">' + meta + '</div>' + (actions ? '<div class="atlas-yt-actions">' + actions + '</div>' : '') + '</div></div></article>';
       }).join('');
     }
 
@@ -6064,8 +6136,160 @@ const material3HTML = `<!DOCTYPE html>
       host.innerHTML = upcoming.map(function(item) {
         var video = item.video;
         var thumbnail = video.thumbnail || ('https://i.ytimg.com/vi/' + encodeURIComponent(video.id) + '/hqdefault.jpg');
-        return '<article class="atlas-yt-next-card" role="button" tabindex="0" onclick="ytPlay(' + item.index + ')" onkeydown="if(event.keyCode===13||event.keyCode===32){event.preventDefault();ytPlay(' + item.index + ')}"><div class="atlas-yt-next-thumb"><img loading="lazy" src="' + ytEscape(thumbnail) + '" alt="" onerror="this.onerror=null;this.src=\'/assets/logo.png\'">' + (video.duration ? '<span class="atlas-yt-duration">' + ytEscape(video.duration) + '</span>' : '') + '</div><div class="atlas-yt-next-copy"><div class="atlas-yt-next-title">' + ytEscape(video.title) + '</div><div class="atlas-yt-next-meta">' + ytEscape(video.channel || 'YouTube') + '</div></div></article>';
+        var nextMeta = video.channel_id ? '<button class="atlas-yt-channel-link" type="button" onclick="event.stopPropagation();ytOpenChannelFromVideo(' + item.index + ')">' + ytEscape(video.channel || 'YouTube') + '</button>' : ytEscape(video.channel || 'YouTube');
+        var nextPublished = ytPublishedLabel(video);
+        if (nextPublished) nextMeta += ' · ' + ytEscape(nextPublished);
+        return '<article class="atlas-yt-next-card" role="button" tabindex="0" onclick="ytPlay(' + item.index + ')" onkeydown="if(event.keyCode===13||event.keyCode===32){event.preventDefault();ytPlay(' + item.index + ')}"><div class="atlas-yt-next-thumb"><img loading="lazy" src="' + ytEscape(thumbnail) + '" alt="" onerror="this.onerror=null;this.src=\'/assets/logo.png\'">' + (video.duration ? '<span class="atlas-yt-duration">' + ytEscape(video.duration) + '</span>' : '') + '</div><div class="atlas-yt-next-copy"><div class="atlas-yt-next-title">' + ytEscape(video.title) + '</div><div class="atlas-yt-next-meta">' + nextMeta + '</div></div></article>';
       }).join('');
+    }
+
+    function ytOpenChannelFromVideo(index) {
+      var video = ytItems[index];
+      if (!video || !video.channel_id) return;
+      ytOpenChannel(video.channel_id, video.channel, video.channel_thumbnail);
+    }
+
+    function ytOpenChannelFromSubscription(index) {
+      var channel = ytItems[index];
+      if (!channel || !channel.id) return;
+      ytOpenChannel(channel.id, channel.name, channel.thumbnail);
+    }
+
+    function ytOpenChannel(channelID, channelName, channelThumbnail) {
+      if (!/^UC[A-Za-z0-9_-]{22}$/.test(channelID || '')) return;
+      if (ytChannelInfo && ytChannelInfo.id === channelID && (!document.getElementById('ytChannelPage').hidden || ytPlaybackFromChannel)) {
+        if (ytPlaybackFromChannel) ytClosePlayer();
+        return;
+      }
+      var alreadyInChannelFlow = !document.getElementById('ytChannelPage').hidden || ytPlaybackFromChannel || ytChannelReturnItems !== null;
+      if (!alreadyInChannelFlow) {
+        ytChannelReturnItems = ytItems.slice();
+        ytChannelReturnSearchMode = ytSearchMode;
+        ytChannelReturnView = ytView;
+      }
+      if (!document.getElementById('ytWatchPage').hidden) ytClosePlayer();
+      ++ytChannelRequest;
+      var requestID = ytChannelRequest;
+      ytChannelInfo = { id: channelID, name: channelName || channelID, thumbnail: channelThumbnail || '' };
+      ytChannelItems = [];
+      ytItems = [];
+      document.getElementById('ytChannelPage').hidden = false;
+      document.getElementById('ytWatchPage').hidden = true;
+      document.getElementById('ytResults').hidden = true;
+      document.getElementById('ytEmpty').hidden = true;
+      document.querySelector('.atlas-yt-toolbar').hidden = true;
+      document.getElementById('ytChannelPageId').textContent = channelID;
+      document.getElementById('ytChannelPageName').textContent = ytChannelInfo.name;
+      document.getElementById('ytChannelPageAvatar').outerHTML = ytChannelAvatarMarkup(ytChannelInfo.name, ytChannelInfo.thumbnail, 'ytChannelPageAvatar');
+      document.getElementById('ytChannelSearch').value = '';
+      document.getElementById('ytChannelSort').value = 'newest';
+      ytChannelRange = 'all';
+      document.querySelectorAll('#ytChannelDateFilters [data-range]').forEach(function(button) {
+        button.classList.toggle('active', button.getAttribute('data-range') === 'all');
+      });
+      var empty = document.getElementById('ytChannelEmpty');
+      empty.hidden = false;
+      empty.querySelector('p').textContent = t('Kanal videoları yükleniyor…', 'Loading channel videos…');
+      ytUpdateChannelSubscribeButton();
+      var query = 'channel?id=' + encodeURIComponent(channelID) + '&name=' + encodeURIComponent(ytChannelInfo.name) + '&thumbnail=' + encodeURIComponent(ytChannelInfo.thumbnail);
+      ytApi(query).then(function(channel) {
+        if (requestID !== ytChannelRequest) return;
+        ytChannelInfo = channel;
+        ytChannelItems = channel.videos || [];
+        ytItems = ytChannelItems.slice();
+        document.getElementById('ytChannelPageName').textContent = channel.name || channelID;
+        document.getElementById('ytChannelPageAvatar').outerHTML = ytChannelAvatarMarkup(channel.name || channelID, channel.thumbnail, 'ytChannelPageAvatar');
+        ytUpdateChannelSubscribeButton();
+        ytRenderChannelPage();
+      }).catch(function(error) {
+        if (requestID !== ytChannelRequest) return;
+        empty.hidden = false;
+        empty.querySelector('p').textContent = error.message || t('Kanal videoları yüklenemedi.', 'Could not load channel videos.');
+        document.getElementById('ytChannelResults').innerHTML = '';
+      });
+    }
+
+    function ytRenderChannelPage() {
+      var host = document.getElementById('ytChannelResults');
+      var empty = document.getElementById('ytChannelEmpty');
+      if (!ytChannelInfo) return;
+      var query = (document.getElementById('ytChannelSearch').value || '').trim().toLocaleLowerCase();
+      var now = Date.now();
+      var threshold = ytChannelRange === 'month' ? now - 30 * 86400000 : ytChannelRange === 'year' ? now - 365 * 86400000 : 0;
+      var filtered = ytChannelItems.filter(function(video) {
+        if (query && !(video.title || '').toLocaleLowerCase().includes(query)) return false;
+        var published = ytPublishedTimestamp(video);
+        if (threshold && (!published || published < threshold)) return false;
+        return true;
+      });
+      var sort = document.getElementById('ytChannelSort').value;
+      filtered.sort(function(a, b) {
+        if (sort === 'title') return (a.title || '').localeCompare(b.title || '');
+        var at = ytPublishedTimestamp(a);
+        var bt = ytPublishedTimestamp(b);
+        return sort === 'oldest' ? at - bt : bt - at;
+      });
+      ytItems = filtered;
+      if (!filtered.length) {
+        host.innerHTML = '';
+        empty.hidden = false;
+        empty.querySelector('p').textContent = ytChannelItems.length ? t('Filtrelerle eşleşen video yok.', 'No videos match these filters.') : t('Bu kanalda video bulunamadı.', 'No videos were found for this channel.');
+        return;
+      }
+      var wasSearchMode = ytSearchMode;
+      ytSearchMode = true;
+      ytRender(filtered);
+      ytSearchMode = wasSearchMode;
+      host.innerHTML = document.getElementById('ytResults').innerHTML;
+      document.getElementById('ytResults').innerHTML = '';
+      empty.hidden = true;
+    }
+
+    function ytSetChannelRange(range, button) {
+      ytChannelRange = range;
+      document.querySelectorAll('#ytChannelDateFilters [data-range]').forEach(function(item) { item.classList.toggle('active', item === button); });
+      ytRenderChannelPage();
+    }
+
+    function ytUpdateChannelSubscribeButton() {
+      var button = document.getElementById('ytChannelSubscribe');
+      if (!button || !ytChannelInfo) return;
+      var subscribed = ytFollowedChannelIDs.has(ytChannelInfo.id);
+      button.textContent = t(subscribed ? 'Abone olundu' : 'Abone ol', subscribed ? 'Subscribed' : 'Subscribe');
+      button.classList.toggle('primary', !subscribed);
+      button.setAttribute('aria-pressed', String(subscribed));
+    }
+
+    function ytToggleChannelSubscription() {
+      if (!ytChannelInfo) return;
+      var id = ytChannelInfo.id;
+      var subscribed = ytFollowedChannelIDs.has(id);
+      var request = subscribed
+        ? ytApi('subscriptions/' + encodeURIComponent(id) + '?profile=' + encodeURIComponent(ytProfileId), { method: 'DELETE' })
+        : ytApi('subscriptions', { method: 'POST', body: JSON.stringify({ profile_id: ytProfileId, channel_id: id, channel_name: ytChannelInfo.name, channel_thumbnail: ytChannelInfo.thumbnail }) });
+      request.then(function() {
+        if (subscribed) ytFollowedChannelIDs.delete(id); else ytFollowedChannelIDs.add(id);
+        ytUpdateChannelSubscribeButton();
+        showToast(t(subscribed ? 'Kanal aboneliklerden çıkarıldı.' : 'Kanala abone olundu.', subscribed ? 'Channel unsubscribed.' : 'Channel subscribed.'), 'check');
+      }).catch(function(error) { showToast(error.message, 'warn'); });
+    }
+
+    function ytCloseChannelPage() {
+      if (!document.getElementById('ytWatchPage').hidden) ytClosePlayer();
+      ++ytChannelRequest;
+      document.getElementById('ytChannelPage').hidden = true;
+      document.getElementById('ytResults').hidden = false;
+      document.querySelector('.atlas-yt-toolbar').hidden = false;
+      ytChannelInfo = null;
+      ytChannelItems = [];
+      ytItems = ytChannelReturnItems || [];
+      ytSearchMode = ytChannelReturnSearchMode;
+      ytView = ytChannelReturnView;
+      ytChannelReturnItems = null;
+      document.querySelectorAll('#ytViewFilters [data-yt-view]').forEach(function(button) { button.classList.toggle('active', button.getAttribute('data-yt-view') === ytView && !ytSearchMode); });
+      if (ytItems.length) ytRender(ytItems);
+      else if (ytSearchMode) ytSetStatus(t('Sonuç bulunamadı.', 'No results found.'));
+      else ytLoadView();
     }
 
     function ytAddCurrentWatchLater() {
@@ -6095,9 +6319,10 @@ const material3HTML = `<!DOCTYPE html>
       var video = ytItems[index];
       if (!video) return;
       ytPlayingIndex = index;
+      ytPlaybackFromChannel = !document.getElementById('ytChannelPage').hidden;
       var playingChannel = video.channel || 'YouTube';
       document.getElementById('ytPlayingChannel').textContent = playingChannel;
-      document.getElementById('ytPlayingChannelAvatar').textContent = atlasMonogram(playingChannel);
+      document.getElementById('ytPlayingChannelAvatar').outerHTML = ytChannelAvatarMarkup(playingChannel, video.channel_thumbnail, 'ytPlayingChannelAvatar', 'ytOpenChannelFromVideo(ytPlayingIndex)');
       var subscribeButton = document.getElementById('ytSubscribeCurrent');
       subscribeButton.hidden = !video.channel_id;
       subscribeButton.disabled = !!video.channel_id && ytFollowedChannelIDs.has(video.channel_id);
@@ -6123,8 +6348,10 @@ const material3HTML = `<!DOCTYPE html>
       status.hidden = false;
       status.textContent = t('YouTube akışı hazırlanıyor…', 'Resolving YouTube stream…');
       document.getElementById('ytPlayingTitle').textContent = video.title || 'YouTube';
-      document.getElementById('ytOpenOriginal').href = 'https://www.youtube.com/watch?v=' + encodeURIComponent(video.id);
-      document.getElementById('ytPlayerModal').classList.add('open');
+      document.getElementById('ytWatchPage').hidden = false;
+      document.getElementById('ytResults').hidden = true;
+      document.getElementById('ytEmpty').hidden = true;
+      document.querySelector('.atlas-yt-toolbar').hidden = true;
       ytApi('stream?id=' + encodeURIComponent(video.id)).then(function(stream) {
         if (requestId !== ytStreamRequest) return;
         if (!stream.url) throw new Error(t('Bu video için oynatılabilir akış bulunamadı.', 'No playable stream was found for this video.'));
@@ -6160,8 +6387,13 @@ const material3HTML = `<!DOCTYPE html>
     }
 
     function ytClosePlayer() {
-      var modal = document.getElementById('ytPlayerModal');
-      modal.classList.remove('open');
+      var returnToChannel = ytPlaybackFromChannel;
+      ytPlaybackFromChannel = false;
+      document.getElementById('ytWatchPage').hidden = true;
+      document.getElementById('ytChannelPage').hidden = returnToChannel;
+      document.getElementById('ytResults').hidden = returnToChannel;
+      document.getElementById('ytEmpty').hidden = returnToChannel || ytItems.length > 0;
+      document.querySelector('.atlas-yt-toolbar').hidden = returnToChannel;
       ytStreamRequest++;
       var player = document.getElementById('ytPlayerVideo');
       player.pause();
@@ -6188,14 +6420,14 @@ const material3HTML = `<!DOCTYPE html>
     function ytFollowFromVideo(index) {
       var video = ytItems[index];
       if (!video || !video.channel_id) return;
-      ytApi('subscriptions', { method: 'POST', body: JSON.stringify({ profile_id: ytProfileId, channel_id: video.channel_id, channel_name: video.channel || video.channel_id }) }).then(function() {
+      ytApi('subscriptions', { method: 'POST', body: JSON.stringify({ profile_id: ytProfileId, channel_id: video.channel_id, channel_name: video.channel || video.channel_id, channel_thumbnail: video.channel_thumbnail || '' }) }).then(function() {
         ytFollowedChannelIDs.add(video.channel_id);
         if (index === ytPlayingIndex) {
           var subscribeButton = document.getElementById('ytSubscribeCurrent');
           subscribeButton.disabled = true;
           subscribeButton.textContent = t('Abone olundu', 'Subscribed');
         }
-        ytRender(ytItems);
+        if (!document.getElementById('ytChannelPage').hidden) ytRenderChannelPage(); else ytRender(ytItems);
         showToast(t('Kanal takip edildi.', 'Channel followed.'), 'check');
       }).catch(function(error) { showToast(error.message, 'warn'); });
     }
