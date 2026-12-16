@@ -39,6 +39,22 @@ func NewMultiResolver(proxy *ProxyHandler) *MultiResolver {
 	return &MultiResolver{proxy: proxy}
 }
 
+func movieTitleVariantsFromTMDB(ctx context.Context, tmdbID int) []string {
+	if tmdbID <= 0 {
+		return nil
+	}
+	metadataCtx, cancel := context.WithTimeout(ctx, 4*time.Second)
+	defer cancel()
+	englishTitle, variants, err := providers.GetTMDBMovieTitles(metadataCtx, tmdbID)
+	if err != nil {
+		return nil
+	}
+	if englishTitle != "" {
+		variants = append([]string{englishTitle}, variants...)
+	}
+	return variants
+}
+
 // CandidateProvidersForType returns the ordered list of candidate provider IDs for a given media type.
 // High-priority providers for the specific category come first to guarantee fast, native Turkish sub/dub sources.
 func CandidateProvidersForType(mediaType string) []string {
@@ -117,6 +133,8 @@ func (mr *MultiResolver) HandleResolve(w http.ResponseWriter, r *http.Request) {
 			altTitles = append([]string{item.EnglishTitle}, altTitles...)
 		}
 		workingProvs = item.WorkingProviders
+	} else if strings.EqualFold(mediaType, "movie") {
+		altTitles = movieTitleVariantsFromTMDB(r.Context(), tmdbID)
 	}
 
 	if title == "" && tmdbID <= 0 {
@@ -380,6 +398,8 @@ func (mr *MultiResolver) ResolveSubtitle(ctx context.Context, mediaType string, 
 			if year == "" {
 				year = item.Year
 			}
+		} else if strings.EqualFold(mediaType, "movie") {
+			altTitles = movieTitleVariantsFromTMDB(ctx, tmdbID)
 		}
 
 		candidates := CandidateProvidersForType(mediaType)
@@ -488,6 +508,8 @@ func (mr *MultiResolver) DiscoverSources(ctx context.Context, mediaType string, 
 		if item.EnglishTitle != "" {
 			altTitles = append([]string{item.EnglishTitle}, altTitles...)
 		}
+	} else if strings.EqualFold(mediaType, "movie") {
+		altTitles = movieTitleVariantsFromTMDB(ctx, tmdbID)
 	} else if tmdbID > 0 && (mediaType == "series" || mediaType == "anime") {
 		if det, err := providers.GetTMDBShowDetails(ctx, tmdbID); err == nil && det != nil {
 			altTitles = det.AltTitles
