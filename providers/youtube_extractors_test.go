@@ -27,6 +27,38 @@ func TestParseYouTubePlayerResponseRejectsNoPlayableFormats(t *testing.T) {
 	}
 }
 
+func TestParseYouTubeClientPlayerResponsePrefersDirectHLSAndProgressiveFormats(t *testing.T) {
+	client := tubeHausPlayerClients[0]
+	body := []byte(`{"playabilityStatus":{"status":"OK"},"videoDetails":{"videoId":"abcdefghijk","title":"TubeHaus-style"},"streamingData":{"hlsManifestUrl":"https://manifest.googlevideo.com/live.m3u8","formats":[{"url":"https://rr.googlevideo.com/720.mp4","mimeType":"video/mp4; codecs=\"avc1.64001F, mp4a.40.2\"","qualityLabel":"720p","height":720}],"adaptiveFormats":[{"url":"https://rr.googlevideo.com/video-only.mp4","mimeType":"video/mp4; codecs=\"avc1.64001F\"","height":1080},{"url":"https://rr.googlevideo.com/audio-only.mp4","mimeType":"audio/mp4; codecs=\"mp4a.40.2\""}]}}`)
+	sources := parseYouTubeClientPlayerResponse(body, client, "abcdefghijk")
+	if len(sources) != 2 || sources[0].Format != "hls" || sources[1].Quality != "720p" {
+		t.Fatalf("expected HLS and progressive MP4 only, got %#v", sources)
+	}
+	if sources[0].Headers["User-Agent"] != client.ua {
+		t.Errorf("HLS User-Agent = %q, want %q", sources[0].Headers["User-Agent"], client.ua)
+	}
+}
+
+func TestParseYouTubeClientPlayerResponseRejectsWrongVideoAndSplitTracks(t *testing.T) {
+	client := tubeHausPlayerClients[0]
+	body := []byte(`{"playabilityStatus":{"status":"OK"},"videoDetails":{"videoId":"wrongvideo1","title":"Wrong"},"streamingData":{"adaptiveFormats":[{"url":"https://rr.googlevideo.com/video-only.mp4","mimeType":"video/mp4; codecs=\"avc1.64001F\"","height":1080}]}}`)
+	if sources := parseYouTubeClientPlayerResponse(body, client, "abcdefghijk"); len(sources) != 0 {
+		t.Fatalf("expected mismatched/split stream response to be rejected, got %#v", sources)
+	}
+}
+
+func TestTubeHausStreamClientOrder(t *testing.T) {
+	want := []string{"VISIONOS", "IOS_PRODUCER"}
+	if len(tubeHausPlayerClients) != len(want) {
+		t.Fatalf("stream client count = %d, want %d", len(tubeHausPlayerClients), len(want))
+	}
+	for i := range want {
+		if tubeHausPlayerClients[i].name != want[i] {
+			t.Errorf("client[%d] = %q, want %q", i, tubeHausPlayerClients[i].name, want[i])
+		}
+	}
+}
+
 func TestFindYouTubeBrowseID(t *testing.T) {
 	input := map[string]any{
 		"navigationEndpoint": map[string]any{
