@@ -55,6 +55,21 @@ func TestValidYouTubeVideoID(t *testing.T) {
 	}
 }
 
+func TestYouTubeEndpointsRequireConfiguredYTDLP(t *testing.T) {
+	t.Setenv("ATLAS_YTDLP_PATH", filepath.Join(t.TempDir(), "missing-yt-dlp"))
+	h := NewHandler(&config.Config{}, nil, nil)
+	for _, path := range []string{
+		"/api/youtube/stream?id=oXxJgkGLfNQ",
+		"/api/youtube/search?q=music",
+	} {
+		rec := httptest.NewRecorder()
+		h.HandleAPI(rec, httptest.NewRequest(http.MethodGet, path, nil))
+		if rec.Code != http.StatusServiceUnavailable {
+			t.Errorf("GET %s status = %d, want %d: %s", path, rec.Code, http.StatusServiceUnavailable, rec.Body)
+		}
+	}
+}
+
 func TestYouTubeProxyURLAllowsOnlyYouTubeStreamHosts(t *testing.T) {
 	for _, raw := range []string{
 		"https://rr1---sn.googlevideo.com/videoplayback?expire=123",

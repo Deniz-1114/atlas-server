@@ -107,12 +107,21 @@ func (h *Handler) handleYouTubeAPI(w http.ResponseWriter, r *http.Request, path 
 		}
 		ctx, cancel := context.WithTimeout(r.Context(), 22*time.Second)
 		defer cancel()
-		source := providers.ExtractYouTubeInnertube(ctx, videoID)
-		if source == nil {
-			fail(http.StatusBadGateway, fmt.Errorf("could not resolve a playable stream; this video may be private, restricted, or unavailable"))
+		resolved, resolveErr := providers.ResolveYouTubeDLP(ctx, videoID)
+		if resolveErr != nil {
+			status := http.StatusBadGateway
+			if errors.Is(resolveErr, providers.ErrYouTubeDLPNotInstalled) {
+				status = http.StatusServiceUnavailable
+			}
+			fail(status, fmt.Errorf("could not resolve a playable YouTube stream; the video may be private, restricted, or unavailable"))
 			return
 		}
-		playerURL, e := youtubeProxyURL(*source)
+		if len(resolved.Sources) == 0 {
+			fail(http.StatusBadGateway, fmt.Errorf("yt-dlp found no playable stream for this video"))
+			return
+		}
+		source := resolved.Sources[0]
+		playerURL, e := youtubeProxyURL(source)
 		if e != nil {
 			fail(http.StatusBadGateway, e)
 			return
@@ -123,11 +132,23 @@ func (h *Handler) handleYouTubeAPI(w http.ResponseWriter, r *http.Request, path 
 		if q == "" || len(q) > 160 { writeJSON([]youtube.Video{}); return }
 		ctx, cancel := context.WithTimeout(r.Context(), 18*time.Second)
 		defer cancel()
-		results := providers.SearchYouTubeInnertube(ctx, q)
+		results, searchErr := providers.SearchYouTubeDLP(ctx, q, 12)
+		if searchErr != nil {
+			status := http.StatusBadGateway
+			if errors.Is(searchErr, providers.ErrYouTubeDLPNotInstalled) {
+				status = http.StatusServiceUnavailable
+			}
+			fail(status, fmt.Errorf("YouTube search is temporarily unavailable"))
+			return
+		}
 		videos := make([]youtube.Video, 0, len(results))
 		for _, v := range results {
 			if v.VideoID == "" { continue }
-			videos = append(videos, youtube.Video{ID:v.VideoID, Title:v.Title, Channel:v.Channel, ChannelID:v.ChannelID, Thumbnail:"https://i.ytimg.com/vi/"+url.PathEscape(v.VideoID)+"/hqdefault.jpg", Duration:v.Duration})
+			thumbnail := v.Thumbnail
+			if thumbnail == "" {
+				thumbnail = "https://i.ytimg.com/vi/" + url.PathEscape(v.VideoID) + "/hqdefault.jpg"
+			}
+			videos = append(videos, youtube.Video{ID: v.VideoID, Title: v.Title, Channel: v.Channel, ChannelID: v.ChannelID, Thumbnail: thumbnail, Duration: v.Duration})
 		}
 		writeJSON(videos)
 	case path == "/youtube/library" && r.Method == http.MethodGet:
