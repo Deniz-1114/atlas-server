@@ -6,9 +6,11 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"anthology-dav/config"
+	"anthology-dav/providers"
 )
 
 func TestYouTubeSectionIsIntegratedIntoMainUI(t *testing.T) {
@@ -17,8 +19,61 @@ func TestYouTubeSectionIsIntegratedIntoMainUI(t *testing.T) {
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, req)
 	if rec.Code != http.StatusOK { t.Fatalf("main page status = %d", rec.Code) }
-	for _, want := range []string{`id="tab-youtube"`, `switchTab('youtube')`, "Your personal YouTube library", "ytViewFilters"} {
+	for _, want := range []string{`id="tab-youtube"`, `switchTab('youtube')`, `ytProfileAvatar`, `ytProfileMenu`, "ytViewFilters"} {
 		if !bytes.Contains(rec.Body.Bytes(), []byte(want)) { t.Errorf("main page missing %q", want) }
+	}
+	for _, unwanted := range []string{`id="ytFollowBox"`, "Your personal YouTube library", "Atlas profiles · no Google login or cookies"} {
+		if bytes.Contains(rec.Body.Bytes(), []byte(unwanted)) {
+			t.Errorf("main page should not contain removed YouTube UI %q", unwanted)
+		}
+	}
+}
+
+func TestYouTubeTabUsesDirectVideoPlayback(t *testing.T) {
+	h := NewHandler(&config.Config{}, nil, nil)
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/", nil))
+	page := rec.Body.String()
+	if !strings.Contains(page, `id="ytPlayerVideo"`) || strings.Contains(page, `id="ytPlayerFrame"`) || strings.Contains(page, "youtube-nocookie.com/embed/") {
+		t.Fatal("YouTube player should use a direct HTML video element, not an embed iframe")
+	}
+	if !strings.Contains(page, "ytApi('stream?id='") {
+		t.Fatal("YouTube player does not request a resolved direct stream")
+	}
+}
+
+func TestValidYouTubeVideoID(t *testing.T) {
+	for _, id := range []string{"abcdefghijk", "a_b-c123456"} {
+		if !validYouTubeVideoID(id) {
+			t.Errorf("expected %q to be a valid video ID", id)
+		}
+	}
+	for _, id := range []string{"", "short", "bad!id0000", "abcdefghijkl"} {
+		if validYouTubeVideoID(id) {
+			t.Errorf("expected %q to be rejected", id)
+		}
+	}
+}
+
+func TestYouTubeProxyURLAllowsOnlyYouTubeStreamHosts(t *testing.T) {
+	for _, raw := range []string{
+		"https://rr1---sn.googlevideo.com/videoplayback?expire=123",
+		"https://manifest.googlevideo.com/api/manifest/hls_playlist/expire/123/file/index.m3u8",
+	} {
+		got, err := youtubeProxyURL(providers.StreamSource{URL: raw, Headers: map[string]string{"User-Agent": "test"}})
+		if err != nil || !strings.HasPrefix(got, "/proxy/media?u=") {
+			t.Fatalf("youtubeProxyURL(%q) = %q, %v", raw, got, err)
+		}
+	}
+	for _, raw := range []string{
+		"http://googlevideo.com/stream",
+		"https://example.com/stream",
+		"https://googlevideo.com.attacker.example/stream",
+		"https://user@googlevideo.com/stream",
+	} {
+		if _, err := youtubeProxyURL(providers.StreamSource{URL: raw}); err == nil {
+			t.Errorf("youtubeProxyURL accepted unsafe URL %q", raw)
+		}
 	}
 }
 

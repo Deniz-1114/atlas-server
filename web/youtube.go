@@ -2,6 +2,7 @@ package web
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"encoding/xml"
 	"errors"
@@ -98,6 +99,25 @@ func (h *Handler) handleYouTubeAPI(w http.ResponseWriter, r *http.Request, path 
 		e := store.DeleteProfile(user, strings.TrimPrefix(path, "/youtube/profiles/"))
 		if e != nil { fail(http.StatusNotFound, e); return }
 		writeJSON(map[string]string{"status":"ok"})
+	case path == "/youtube/stream" && r.Method == http.MethodGet:
+		videoID := providers.ExtractYouTubeID(r.URL.Query().Get("id"))
+		if !validYouTubeVideoID(videoID) {
+			fail(http.StatusBadRequest, fmt.Errorf("invalid YouTube video ID"))
+			return
+		}
+		ctx, cancel := context.WithTimeout(r.Context(), 22*time.Second)
+		defer cancel()
+		source := providers.ExtractYouTubeInnertube(ctx, videoID)
+		if source == nil {
+			fail(http.StatusBadGateway, fmt.Errorf("could not resolve a playable stream; this video may be private, restricted, or unavailable"))
+			return
+		}
+		playerURL, e := youtubeProxyURL(*source)
+		if e != nil {
+			fail(http.StatusBadGateway, e)
+			return
+		}
+		writeJSON(map[string]any{"url": playerURL, "format": source.Format, "quality": source.Quality})
 	case path == "/youtube/search" && r.Method == http.MethodGet:
 		q := strings.TrimSpace(r.URL.Query().Get("q"))
 		if q == "" || len(q) > 160 { writeJSON([]youtube.Video{}); return }
@@ -154,6 +174,39 @@ func (h *Handler) handleYouTubeAPI(w http.ResponseWriter, r *http.Request, path 
 	default:
 		fail(http.StatusNotFound, fmt.Errorf("endpoint not found"))
 	}
+}
+
+func validYouTubeVideoID(id string) bool {
+	if len(id) != 11 {
+		return false
+	}
+	for _, r := range id {
+		if !(r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9' || r == '_' || r == '-') {
+			return false
+		}
+	}
+	return true
+}
+
+// youtubeProxyURL only accepts URLs produced by the YouTube resolver. Keeping the
+// upstream host allowlist here prevents a video ID from turning this API into an SSRF proxy.
+func youtubeProxyURL(source providers.StreamSource) (string, error) {
+	parsed, err := url.Parse(source.URL)
+	if err != nil || parsed.Scheme != "https" || parsed.User != nil {
+		return "", fmt.Errorf("YouTube returned an invalid stream URL")
+	}
+	host := strings.ToLower(parsed.Hostname())
+	if host != "youtube.com" && !strings.HasSuffix(host, ".youtube.com") && host != "googlevideo.com" && !strings.HasSuffix(host, ".googlevideo.com") {
+		return "", fmt.Errorf("YouTube returned an unsupported stream host")
+	}
+	if source.URL == "" {
+		return "", fmt.Errorf("YouTube returned an empty stream URL")
+	}
+	headers, err := json.Marshal(source.Headers)
+	if err != nil {
+		return "", fmt.Errorf("could not prepare stream headers")
+	}
+	return "/proxy/media?u=" + base64.RawURLEncoding.EncodeToString([]byte(source.URL)) + "&h=" + base64.RawURLEncoding.EncodeToString(headers), nil
 }
 
 func validChannelID(id string) bool {
