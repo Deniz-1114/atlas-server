@@ -4001,60 +4001,87 @@ const material3HTML = `<!DOCTYPE html>
       margin-bottom: 14px;
     }
 
-    /* YouTube-inspired discovery: clean thumbnail grid, quiet metadata, and familiar chips. */
-    .atlas-yt-topbar { display:flex; align-items:center; justify-content:center; gap:20px; margin:0 auto 22px; max-width:980px; }
-    .atlas-yt-search { flex:1; min-width:0; margin:0; max-width:720px; }
-    .atlas-yt-search .m3-search-bar { height:46px; border-radius:24px; background:var(--md-sys-color-surface-container-high); }
-    .atlas-yt-search .m3-search-bar:focus-within { border-color:#c62828; box-shadow:0 0 0 1px #c62828; }
+    /* TubeHaus-inspired YouTube browsing: compact search, sticky chips, and a classic video feed. */
+    .atlas-yt-topbar { display:flex; align-items:center; justify-content:center; gap:20px; width:100%; margin:0 auto 14px; }
+    .atlas-yt-search { flex:1; min-width:0; margin:0; max-width:728px; }
+    .atlas-yt-search .m3-search-bar { height:40px; border:1px solid var(--md-sys-color-outline-variant); border-radius:2px 0 0 2px; background:var(--md-sys-color-surface); box-shadow:inset 1px 2px 3px #0000000d; }
+    .atlas-yt-search .m3-search-bar:focus-within { border-color:var(--md-sys-color-primary); }
+    .atlas-yt-search .m3-search-bar > .m3-icon { display:none; }
+    .atlas-yt-search .m3-search-input { padding:0 10px; font-size:16px; }
+    .atlas-yt-search .m3-icon-btn { width:64px; height:40px; flex:0 0 64px; border:1px solid var(--md-sys-color-outline-variant); border-radius:0 2px 2px 0; background:var(--md-sys-color-surface-container); }
+    .atlas-yt-search .m3-icon-btn:hover { background:var(--md-sys-color-surface-container-high); }
     .atlas-yt-profile-control { position:relative; flex:0 0 auto; }
-    .atlas-yt-avatar { display:flex; width:38px; height:38px; align-items:center; justify-content:center; border:0; border-radius:50%; background:#c62828; color:#fff; font-size:14px; font-weight:750; letter-spacing:.02em; cursor:pointer; }
-    .atlas-yt-avatar:hover { filter:brightness(1.12); }
-    .atlas-yt-profile-menu { position:absolute; z-index:30; top:calc(100% + 10px); right:0; width:min(280px, calc(100vw - 36px)); padding:8px; border:1px solid var(--md-sys-color-outline-variant); border-radius:16px; background:var(--md-sys-color-surface-container-high); box-shadow:0 12px 32px #0005; }
+    .atlas-yt-avatar { display:flex; width:36px; height:36px; align-items:center; justify-content:center; border:0; border-radius:50%; background:var(--md-sys-color-secondary-container); color:var(--md-sys-color-on-secondary-container); font-size:14px; font-weight:700; cursor:pointer; }
+    .atlas-yt-avatar:hover { filter:brightness(1.08); }
+    .atlas-yt-profile-menu { position:absolute; z-index:30; top:calc(100% + 10px); right:0; width:min(280px, calc(100vw - 36px)); padding:8px; border:1px solid var(--md-sys-color-outline-variant); border-radius:8px; background:var(--md-sys-color-surface-container-high); box-shadow:0 4px 24px #0004; }
     .atlas-yt-profile-menu[hidden] { display:none !important; }
-    .atlas-yt-profile-option { display:flex; width:100%; align-items:center; gap:11px; padding:10px; border:0; border-radius:12px; background:transparent; color:var(--md-sys-color-on-surface); text-align:left; cursor:pointer; }
+    .atlas-yt-profile-option { display:flex; width:100%; align-items:center; gap:11px; padding:10px; border:0; border-radius:6px; background:transparent; color:var(--md-sys-color-on-surface); text-align:left; cursor:pointer; }
     .atlas-yt-profile-option:hover,.atlas-yt-profile-option.active { background:var(--md-sys-color-surface-container-highest); }
-    .atlas-yt-profile-option .atlas-yt-profile-initial { display:grid; width:34px; height:34px; flex:0 0 auto; place-items:center; border-radius:50%; background:#c62828; color:#fff; font-size:12px; font-weight:700; }
+    .atlas-yt-profile-option .atlas-yt-profile-initial { display:grid; width:34px; height:34px; flex:0 0 auto; place-items:center; border-radius:50%; background:var(--md-sys-color-secondary-container); color:var(--md-sys-color-on-secondary-container); font-size:12px; font-weight:700; }
     .atlas-yt-profile-option .atlas-yt-profile-name { min-width:0; flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:13px; font-weight:600; }
-    .atlas-yt-profile-option .atlas-yt-profile-check { color:#ff5252; font-size:16px; }
-    .atlas-yt-add-profile { display:flex; width:100%; align-items:center; gap:10px; margin-top:7px; padding:12px 10px 8px; border:0; border-top:1px solid var(--md-sys-color-outline-variant); border-radius:0 0 12px 12px; background:transparent; color:var(--md-sys-color-primary); text-align:left; font-weight:650; cursor:pointer; }
+    .atlas-yt-profile-option .atlas-yt-profile-check { color:var(--md-sys-color-primary); font-size:16px; }
+    .atlas-yt-add-profile { display:flex; width:100%; align-items:center; gap:10px; margin-top:7px; padding:12px 10px 8px; border:0; border-top:1px solid var(--md-sys-color-outline-variant); border-radius:0; background:transparent; color:var(--md-sys-color-primary); text-align:left; font-weight:650; cursor:pointer; }
     .atlas-yt-add-profile:hover { background:var(--md-sys-color-surface-container-highest); }
-    .atlas-yt-toolbar { display:flex; align-items:center; gap:12px; overflow-x:auto; margin:0 0 24px; padding:2px 0 8px; scrollbar-width:thin; }
-    #ytViewFilters { display:flex; flex-wrap:nowrap; gap:10px; }
-    #ytViewFilters .m3-filter-chip { white-space:nowrap; border-radius:8px; min-height:34px; padding:0 14px; background:var(--md-sys-color-surface-container-high); border:0; }
-    #ytViewFilters .m3-filter-chip.active { color:#fff; background:#c62828; }
-    .atlas-yt-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr)); gap:36px 18px; }
-    .atlas-yt-card { min-width:0; overflow:visible; border:0; border-radius:0; background:transparent; box-shadow:none; transition:transform 160ms ease; }
-    .atlas-yt-card:hover { transform:translateY(-2px); box-shadow:none; border-color:transparent; }
-    .atlas-yt-thumb-wrap { position:relative; overflow:hidden; aspect-ratio:16/9; border-radius:12px; background:#111; cursor:pointer; }
+    .atlas-yt-toolbar { display:flex; align-items:center; gap:12px; overflow-x:auto; margin:0 -24px 20px; padding:10px 24px; background:var(--md-sys-color-surface); border-bottom:1px solid var(--md-sys-color-outline-variant); scrollbar-width:none; }
+    .atlas-yt-toolbar::-webkit-scrollbar { display:none; }
+    #ytViewFilters { display:flex; flex-wrap:nowrap; gap:12px; }
+    #ytViewFilters .m3-filter-chip { flex:none; white-space:nowrap; min-height:32px; padding:0 12px; border:0; border-radius:8px; background:var(--md-sys-color-surface-container-high); color:var(--md-sys-color-on-surface); font-size:14px; font-weight:550; }
+    #ytViewFilters .m3-filter-chip:hover { background:var(--md-sys-color-surface-container-highest); }
+    #ytViewFilters .m3-filter-chip.active { color:var(--md-sys-color-surface); background:var(--md-sys-color-on-surface); }
+    .atlas-yt-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:38px 16px; }
+    .atlas-yt-card { position:relative; min-width:0; overflow:visible; border:0; border-radius:0; background:transparent; box-shadow:none; }
+    .atlas-yt-card:hover { box-shadow:none; border-color:transparent; }
+    .atlas-yt-thumb-wrap { position:relative; overflow:hidden; aspect-ratio:16/9; border-radius:8px; background:#111; cursor:pointer; }
     .atlas-yt-thumb-wrap:focus-visible { outline:2px solid var(--md-sys-color-primary); outline-offset:3px; }
-    .atlas-yt-thumb { display:block; width:100%; height:100%; object-fit:cover; background:var(--md-sys-color-surface-container-highest); transition:border-radius 160ms ease,transform 250ms ease; }
-    .atlas-yt-card:hover .atlas-yt-thumb { transform:scale(1.025); }
-    .atlas-yt-duration { position:absolute; right:7px; bottom:7px; padding:3px 5px; border-radius:4px; background:#000c; color:#fff; font-size:11px; font-weight:650; line-height:1; }
-    .atlas-yt-watch-overlay { position:absolute; top:8px; right:8px; display:grid; width:34px; height:34px; place-items:center; border:0; border-radius:8px; background:#111d; color:#fff; opacity:0; cursor:pointer; transition:opacity 140ms ease; }
+    .atlas-yt-thumb { display:block; width:100%; height:100%; object-fit:cover; background:var(--md-sys-color-surface-container-highest); }
+    .atlas-yt-duration { position:absolute; right:4px; bottom:4px; padding:3px 4px; border-radius:2px; background:#000d; color:#fff; font-size:12px; font-weight:600; line-height:1; letter-spacing:.2px; }
+    .atlas-yt-watch-overlay { position:absolute; top:7px; right:7px; display:grid; width:32px; height:32px; place-items:center; border:0; border-radius:4px; background:#111d; color:#fff; opacity:0; cursor:pointer; transition:opacity 140ms ease; }
     .atlas-yt-card:hover .atlas-yt-watch-overlay,.atlas-yt-watch-overlay:focus-visible { opacity:1; }
     .atlas-yt-watch-overlay svg { width:20px; height:20px; fill:currentColor; }
     .atlas-yt-card-body { display:flex; align-items:flex-start; gap:12px; padding:12px 0 0; }
-    .atlas-yt-channel-avatar { display:grid; width:36px; height:36px; flex:0 0 36px; place-items:center; border-radius:50%; background:var(--md-sys-color-secondary-container); color:var(--md-sys-color-on-secondary-container); font-size:12px; font-weight:750; }
+    .atlas-yt-channel-avatar { display:grid; width:36px; height:36px; flex:0 0 36px; place-items:center; border-radius:50%; background:var(--md-sys-color-secondary-container); color:var(--md-sys-color-on-secondary-container); font-size:12px; font-weight:700; }
     .atlas-yt-card-copy { min-width:0; flex:1; }
-    .atlas-yt-card-title { display:-webkit-box; overflow:hidden; -webkit-box-orient:vertical; -webkit-line-clamp:2; font-size:14px; font-weight:650; line-height:1.4; color:var(--md-sys-color-on-surface); margin:0 0 5px; cursor:pointer; }
-    .atlas-yt-card-title:hover { color:var(--md-sys-color-primary); }
-    .atlas-yt-card-meta { font-size:12px; line-height:1.55; color:var(--md-sys-color-on-surface-variant); overflow-wrap:anywhere; }
+    .atlas-yt-card-title { display:-webkit-box; overflow:hidden; -webkit-box-orient:vertical; -webkit-line-clamp:2; font-size:14px; font-weight:550; line-height:20px; color:var(--md-sys-color-on-surface); margin:0 0 5px; cursor:pointer; }
+    .atlas-yt-card-title:hover { color:var(--md-sys-color-on-surface); }
+    .atlas-yt-card-meta { font-size:12px; line-height:18px; color:var(--md-sys-color-on-surface-variant); overflow-wrap:anywhere; }
     .atlas-yt-actions { display:flex; gap:6px; flex-wrap:wrap; margin-top:7px; }
-    .atlas-yt-actions .m3-pill-btn { min-height:29px; height:29px; padding:0 10px; border-color:#c62828; color:#e53935; font-size:11px; }
+    .atlas-yt-actions .m3-pill-btn { min-height:29px; height:29px; padding:0 10px; font-size:11px; }
     .atlas-yt-actions .m3-pill-btn.is-followed { border-color:var(--md-sys-color-outline-variant); color:var(--md-sys-color-on-surface-variant); opacity:1; cursor:default; }
     .atlas-yt-channel-card { display:flex; align-items:center; justify-content:space-between; gap:14px; min-height:74px; padding:14px 18px; border:0; border-bottom:1px solid var(--md-sys-color-outline-variant); border-radius:0; background:transparent; }
     .atlas-yt-channel-info { display:flex; min-width:0; align-items:center; gap:14px; }
     .atlas-yt-channel-card .atlas-yt-channel-avatar { width:48px; height:48px; flex-basis:48px; font-size:15px; }
     .atlas-yt-unfollow { border:0; border-radius:18px; background:var(--md-sys-color-surface-container-high); color:var(--md-sys-color-on-surface); font-weight:650; }
     .atlas-yt-unfollow:hover { background:var(--md-sys-color-surface-container-highest); }
-    .atlas-yt-watch-dialog { overflow:hidden; border:1px solid #ffffff18; border-radius:14px; background:#0f0f0f; color:#f1f1f1; }
-    .atlas-yt-watch-dialog .m3-dialog-header { background:#0f0f0f; }
-    .atlas-yt-watch-dialog .m3-dialog-title { color:#f1f1f1; }
-    .atlas-yt-player-video { display:block; width:100%; aspect-ratio:16/9; max-height:calc(100vh - 150px); background:#000; object-fit:contain; }
+    .atlas-yt-watch-dialog { overflow:hidden; border:1px solid #ffffff18; border-radius:8px; background:var(--md-sys-color-surface); color:var(--md-sys-color-on-surface); }
+    .atlas-yt-watch-dialog .m3-dialog-header { background:var(--md-sys-color-surface); }
+    .atlas-yt-watch-dialog .m3-dialog-title { color:var(--md-sys-color-on-surface); }
+    .atlas-yt-watch-layout { display:grid; grid-template-columns:minmax(0,1fr) minmax(280px,360px); align-items:start; gap:24px; max-height:calc(100vh - 150px); overflow:auto; padding:0 24px 24px; }
+    .atlas-yt-watch-main { min-width:0; }
+    .atlas-yt-player-frame { overflow:hidden; border-radius:8px; background:#000; }
+    .atlas-yt-player-video { display:block; width:100%; aspect-ratio:16/9; max-height:calc(100vh - 220px); background:#000; object-fit:contain; }
+    .atlas-yt-player-status { padding:10px 14px; color:var(--md-sys-color-on-surface-variant); background:var(--md-sys-color-surface-container); font-size:13px; }
+    .atlas-yt-watch-channel { display:flex; align-items:center; gap:12px; padding:16px 0 4px; }
+    .atlas-yt-watch-channel .atlas-yt-channel-avatar { width:42px; height:42px; flex-basis:42px; }
+    .atlas-yt-watch-channel-copy { display:flex; min-width:0; flex:1; flex-direction:column; gap:4px; }
+    .atlas-yt-watch-channel-copy strong { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:15px; }
+    .atlas-yt-watch-channel-copy span { color:var(--md-sys-color-on-surface-variant); font-size:12px; }
+    .atlas-yt-watch-actions { display:flex; flex-wrap:wrap; gap:8px; }
+    .atlas-yt-watch-actions .m3-pill-btn { min-height:36px; padding:0 14px; border-radius:20px; background:var(--md-sys-color-surface-container-high); }
+    .atlas-yt-watch-actions .m3-pill-btn.primary { background:var(--md-sys-color-on-surface); color:var(--md-sys-color-surface); }
+    .atlas-yt-upnext { min-width:0; }
+    .atlas-yt-upnext h3 { margin:0 0 12px; font-size:16px; font-weight:600; }
+    .atlas-yt-next-card { display:grid; grid-template-columns:minmax(110px,42%) minmax(0,1fr); gap:10px; margin-bottom:12px; cursor:pointer; }
+    .atlas-yt-next-thumb { position:relative; overflow:hidden; aspect-ratio:16/9; border-radius:6px; background:#111; }
+    .atlas-yt-next-thumb img { width:100%; height:100%; object-fit:cover; }
+    .atlas-yt-next-copy { min-width:0; padding-top:2px; }
+    .atlas-yt-next-title { display:-webkit-box; overflow:hidden; -webkit-box-orient:vertical; -webkit-line-clamp:2; font-size:13px; font-weight:600; line-height:1.4; }
+    .atlas-yt-next-meta { overflow:hidden; margin-top:5px; color:var(--md-sys-color-on-surface-variant); font-size:11px; line-height:1.4; text-overflow:ellipsis; }
+    .atlas-yt-next-card:hover .atlas-yt-next-title { color:var(--md-sys-color-primary); }
     #ytEmpty[hidden] { display:none !important; }
-    @media(max-width:840px) { .atlas-yt-grid { grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr)); gap:28px 14px; } }
-    @media(max-width:600px) { .atlas-yt-topbar { gap:10px; } .atlas-yt-avatar { width:36px; height:36px; } .atlas-yt-search .m3-search-bar { height:42px; } .atlas-yt-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:22px 12px; } .atlas-yt-thumb-wrap { border-radius:9px; } .atlas-yt-card-body { gap:8px; padding-top:9px; } .atlas-yt-channel-avatar { width:30px; height:30px; flex-basis:30px; } .atlas-yt-card-title { font-size:13px; } .atlas-yt-actions .m3-pill-btn { padding:0 7px; font-size:10px; } }
-    @media(max-width:380px) { .atlas-yt-grid { grid-template-columns:1fr; } }
+    @media(max-width:1100px) { .atlas-yt-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+    @media(max-width:840px) { .atlas-yt-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:30px 14px; } .atlas-yt-watch-layout { grid-template-columns:minmax(0,1fr) 280px; gap:16px; padding-right:16px; padding-left:16px; } .atlas-yt-watch-actions { gap:6px; } }
+    @media(max-width:650px) { .atlas-yt-topbar { gap:10px; } .atlas-yt-avatar { width:36px; height:36px; } .atlas-yt-search .m3-search-bar { height:40px; } .atlas-yt-search .m3-icon-btn { width:46px; flex-basis:46px; } .atlas-yt-toolbar { margin-right:-16px; margin-left:-16px; padding-right:16px; padding-left:16px; } .atlas-yt-grid { grid-template-columns:1fr; gap:22px; } .atlas-yt-thumb-wrap { border-radius:6px; } .atlas-yt-card-body { gap:10px; padding-top:9px; } .atlas-yt-card-title { font-size:14px; } .atlas-yt-watch-layout { grid-template-columns:minmax(0,1fr); gap:18px; max-height:calc(100vh - 130px); padding:0 12px 16px; } .atlas-yt-player-video { max-height:calc(100vh - 240px); } .atlas-yt-watch-channel { align-items:flex-start; flex-wrap:wrap; } .atlas-yt-watch-channel-copy { padding-top:4px; } .atlas-yt-watch-actions { width:100%; padding-left:52px; } .atlas-yt-next-card { grid-template-columns:minmax(100px,38%) minmax(0,1fr); } }
+    @media(max-width:380px) { .atlas-yt-profile-menu { right:-4px; } .atlas-yt-watch-dialog { width:calc(100vw - 16px) !important; } }
   </style>
   <script>
     (function() {
@@ -4692,7 +4719,7 @@ const material3HTML = `<!DOCTYPE html>
 
 
   <div class="m3-scrim" id="ytPlayerModal" onclick="if(event.target===this) ytClosePlayer()">
-    <div class="m3-dialog atlas-yt-watch-dialog" style="max-width:1100px;width:100%;overflow:hidden;">
+    <div class="m3-dialog atlas-yt-watch-dialog" style="max-width:1400px;width:calc(100vw - 40px);overflow:hidden;">
       <div class="m3-dialog-header">
         <div class="m3-dialog-title" id="ytPlayingTitle">YouTube</div>
         <div style="display:flex;align-items:center;gap:8px;">
@@ -4700,7 +4727,20 @@ const material3HTML = `<!DOCTYPE html>
           <button class="m3-icon-btn" onclick="ytClosePlayer()" aria-label="Close"><svg class="m3-icon" viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg></button>
         </div>
       </div>
-      <div style="padding:0;background:#000;"><video id="ytPlayerVideo" class="atlas-yt-player-video" controls playsinline preload="metadata"></video><div id="ytPlayerStatus" role="status" style="padding:10px 16px;color:var(--md-sys-color-on-surface-variant);" hidden></div></div>
+      <div class="atlas-yt-watch-layout">
+        <section class="atlas-yt-watch-main">
+          <div class="atlas-yt-player-frame"><video id="ytPlayerVideo" class="atlas-yt-player-video" controls playsinline preload="metadata"></video><div id="ytPlayerStatus" role="status" class="atlas-yt-player-status" hidden></div></div>
+          <div class="atlas-yt-watch-channel">
+            <span id="ytPlayingChannelAvatar" class="atlas-yt-channel-avatar" aria-hidden="true">YT</span>
+            <div class="atlas-yt-watch-channel-copy"><strong id="ytPlayingChannel">YouTube</strong><span data-tr="Video kanalı" data-en="Video channel">Video kanalı</span></div>
+            <div class="atlas-yt-watch-actions">
+              <button class="m3-pill-btn" type="button" onclick="ytAddCurrentWatchLater()" data-tr="Daha sonra izle" data-en="Watch later">Daha sonra izle</button>
+              <button id="ytSubscribeCurrent" class="m3-pill-btn primary" type="button" onclick="ytFollowCurrentChannel()" data-tr="Abone ol" data-en="Subscribe">Abone ol</button>
+            </div>
+          </div>
+        </section>
+        <aside class="atlas-yt-upnext"><h3 data-tr="Sıradaki videolar" data-en="Up next">Sıradaki videolar</h3><div id="ytUpNext"></div></aside>
+      </div>
     </div>
   </div>
 
@@ -5211,6 +5251,7 @@ const material3HTML = `<!DOCTYPE html>
     let ytSearchMode = false;
     let ytHlsPlayer = null;
     let ytStreamRequest = 0;
+    let ytPlayingIndex = -1;
     let ytFollowedChannelIDs = new Set();
 
     // Unified crisp 24x24 inline SVG icon system (zero emojis)
@@ -6010,6 +6051,31 @@ const material3HTML = `<!DOCTYPE html>
       }).join('');
     }
 
+    function ytRenderUpNext(currentIndex) {
+      var host = document.getElementById('ytUpNext');
+      if (!host) return;
+      var upcoming = ytItems.map(function(video, index) { return { video: video, index: index }; }).filter(function(item) {
+        return item.index !== currentIndex && item.video && item.video.title && /^[A-Za-z0-9_-]{11}$/.test(item.video.id || '');
+      }).slice(0, 12);
+      if (!upcoming.length) {
+        host.innerHTML = '<p class="atlas-yt-next-meta">' + ytEscape(t('Önerilen videolar burada görünecek.', 'More videos will appear here when available.')) + '</p>';
+        return;
+      }
+      host.innerHTML = upcoming.map(function(item) {
+        var video = item.video;
+        var thumbnail = video.thumbnail || ('https://i.ytimg.com/vi/' + encodeURIComponent(video.id) + '/hqdefault.jpg');
+        return '<article class="atlas-yt-next-card" role="button" tabindex="0" onclick="ytPlay(' + item.index + ')" onkeydown="if(event.keyCode===13||event.keyCode===32){event.preventDefault();ytPlay(' + item.index + ')}"><div class="atlas-yt-next-thumb"><img loading="lazy" src="' + ytEscape(thumbnail) + '" alt="" onerror="this.onerror=null;this.src=\'/assets/logo.png\'">' + (video.duration ? '<span class="atlas-yt-duration">' + ytEscape(video.duration) + '</span>' : '') + '</div><div class="atlas-yt-next-copy"><div class="atlas-yt-next-title">' + ytEscape(video.title) + '</div><div class="atlas-yt-next-meta">' + ytEscape(video.channel || 'YouTube') + '</div></div></article>';
+      }).join('');
+    }
+
+    function ytAddCurrentWatchLater() {
+      if (ytPlayingIndex >= 0) ytAddWatchLater(ytPlayingIndex);
+    }
+
+    function ytFollowCurrentChannel() {
+      if (ytPlayingIndex >= 0) ytFollowFromVideo(ytPlayingIndex);
+    }
+
     function ytStartPlayback(player, status, requestId) {
       var playPromise = player.play();
       if (playPromise && typeof playPromise.catch === 'function') {
@@ -6028,6 +6094,15 @@ const material3HTML = `<!DOCTYPE html>
     function ytPlay(index) {
       var video = ytItems[index];
       if (!video) return;
+      ytPlayingIndex = index;
+      var playingChannel = video.channel || 'YouTube';
+      document.getElementById('ytPlayingChannel').textContent = playingChannel;
+      document.getElementById('ytPlayingChannelAvatar').textContent = atlasMonogram(playingChannel);
+      var subscribeButton = document.getElementById('ytSubscribeCurrent');
+      subscribeButton.hidden = !video.channel_id;
+      subscribeButton.disabled = !!video.channel_id && ytFollowedChannelIDs.has(video.channel_id);
+      subscribeButton.textContent = subscribeButton.disabled ? t('Abone olundu', 'Subscribed') : t('Abone ol', 'Subscribe');
+      ytRenderUpNext(index);
       var requestId = ++ytStreamRequest;
       var player = document.getElementById('ytPlayerVideo');
       var status = document.getElementById('ytPlayerStatus');
@@ -6115,6 +6190,11 @@ const material3HTML = `<!DOCTYPE html>
       if (!video || !video.channel_id) return;
       ytApi('subscriptions', { method: 'POST', body: JSON.stringify({ profile_id: ytProfileId, channel_id: video.channel_id, channel_name: video.channel || video.channel_id }) }).then(function() {
         ytFollowedChannelIDs.add(video.channel_id);
+        if (index === ytPlayingIndex) {
+          var subscribeButton = document.getElementById('ytSubscribeCurrent');
+          subscribeButton.disabled = true;
+          subscribeButton.textContent = t('Abone olundu', 'Subscribed');
+        }
         ytRender(ytItems);
         showToast(t('Kanal takip edildi.', 'Channel followed.'), 'check');
       }).catch(function(error) { showToast(error.message, 'warn'); });
