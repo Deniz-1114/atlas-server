@@ -89,10 +89,17 @@ type TMDBSearchResult struct {
 }
 
 var (
-	tmdbCacheMu      sync.RWMutex
-	tmdbShowCache    = make(map[int]cachedTMDBShow)
-	tmdbEpisodeCache = make(map[string]cachedTMDBEpisodes)
+	tmdbCacheMu         sync.RWMutex
+	tmdbShowCache       = make(map[int]cachedTMDBShow)
+	tmdbEpisodeCache    = make(map[string]cachedTMDBEpisodes)
+	tmdbMovieTitleCache = make(map[int]cachedTMDBMovieTitles)
 )
+
+type cachedTMDBMovieTitles struct {
+	englishTitle string
+	altTitles    []string
+	expiresAt    time.Time
+}
 
 type cachedTMDBShow struct {
 	data      *TMDBShowDetails
@@ -111,6 +118,94 @@ func hasLatinChars(s string) bool {
 		}
 	}
 	return false
+}
+
+func mergeMovieTitleVariants(titles ...string) []string {
+	seen := make(map[string]bool)
+	variants := make([]string, 0, len(titles))
+	for _, title := range titles {
+		title = strings.TrimSpace(title)
+		if title == "" || !hasLatinChars(title) {
+			continue
+		}
+		key := strings.ToLower(title)
+		if seen[key] {
+			continue
+		}
+		seen[key] = true
+		variants = append(variants, title)
+	}
+	return variants
+}
+
+// GetTMDBMovieTitles returns cached English and alternative movie titles for
+// resolving provider listings even when the movie is not in the local library.
+func GetTMDBMovieTitles(ctx context.Context, tmdbID int) (string, []string, error) {
+	if tmdbID <= 0 {
+		return "", nil, fmt.Errorf("invalid tmdbID %d", tmdbID)
+	}
+
+	tmdbCacheMu.RLock()
+	if cached, ok := tmdbMovieTitleCache[tmdbID]; ok && time.Now().Before(cached.expiresAt) {
+		englishTitle := cached.englishTitle
+		altTitles := append([]string(nil), cached.altTitles...)
+		tmdbCacheMu.RUnlock()
+		return englishTitle, altTitles, nil
+	}
+	tmdbCacheMu.RUnlock()
+
+	var data struct {
+		Title         string `json:"title"`
+		OriginalTitle string `json:"original_title"`
+		AlternativeTitles struct {
+			Titles []struct {
+				ISO3166_1 string `json:"iso_3166_1"`
+				Title     string `json:"title"`
+			} `json:"titles"`
+		} `json:"alternative_titles"`
+		Translations struct {
+			Translations []struct {
+				ISO639_1 string `json:"iso_639_1"`
+				Data     struct {
+					Title string `json:"title"`
+				} `json:"data"`
+			} `json:"translations"`
+		} `json:"translations"`
+	}
+	endpoint := fmt.Sprintf("https://api.themoviedb.org/3/movie/%d?api_key=%s&language=tr-TR&append_to_response=alternative_titles,translations", tmdbID, config.DefaultTMDBAPIKey)
+	if err := FetchJSON(ctx, endpoint, nil, &data); err != nil {
+		return "", nil, err
+	}
+
+	englishTitle := ""
+	for _, translation := range data.Translations.Translations {
+		if strings.EqualFold(translation.ISO639_1, "en") && strings.TrimSpace(translation.Data.Title) != "" {
+			englishTitle = strings.TrimSpace(translation.Data.Title)
+			break
+		}
+	}
+	if englishTitle == "" && hasLatinChars(data.OriginalTitle) {
+		englishTitle = strings.TrimSpace(data.OriginalTitle)
+	}
+
+	titles := []string{data.Title, data.OriginalTitle, englishTitle}
+	for _, alt := range data.AlternativeTitles.Titles {
+		switch alt.ISO3166_1 {
+		case "US", "GB", "TR", "JP", "RO", "ROM":
+			titles = append(titles, alt.Title)
+		}
+	}
+	altTitles := mergeMovieTitleVariants(titles...)
+
+	tmdbCacheMu.Lock()
+	tmdbMovieTitleCache[tmdbID] = cachedTMDBMovieTitles{
+		englishTitle: englishTitle,
+		altTitles:    append([]string(nil), altTitles...),
+		expiresAt:    time.Now().Add(6 * time.Hour),
+	}
+	tmdbCacheMu.Unlock()
+
+	return englishTitle, altTitles, nil
 }
 
 // GetTMDBShowDetails retrieves show info including seasons, genres, alternative titles, and anime detection.
@@ -203,61 +298,14 @@ func PrewarmLibraryItemMetadata(ctx context.Context, item *config.LibraryItem) {
 		if item.EnglishTitle != "" && len(item.AltTitles) > 0 {
 			return
 		}
-		u := fmt.Sprintf("https://api.themoviedb.org/3/movie/%d?api_key=%s&language=tr-TR&append_to_response=alternative_titles,translations", item.TMDBID, config.DefaultTMDBAPIKey)
-		var mData struct {
-			Title             string `json:"title"`
-			OriginalTitle     string `json:"original_title"`
-			AlternativeTitles struct {
-				Titles []struct {
-					ISO3166_1 string `json:"iso_3166_1"`
-					Title     string `json:"title"`
-				} `json:"titles"`
-			} `json:"alternative_titles"`
-			Translations struct {
-				Translations []struct {
-					ISO639_1 string `json:"iso_639_1"`
-					Data     struct {
-						Title string `json:"title"`
-					} `json:"data"`
-				} `json:"translations"`
-			} `json:"translations"`
+		englishTitle, altTitles, err := GetTMDBMovieTitles(ctx, item.TMDBID)
+		if err != nil {
+			return
 		}
-		if err := FetchJSON(ctx, u, nil, &mData); err == nil {
-			engTitle := ""
-			for _, tr := range mData.Translations.Translations {
-				if strings.EqualFold(tr.ISO639_1, "en") && strings.TrimSpace(tr.Data.Title) != "" {
-					engTitle = strings.TrimSpace(tr.Data.Title)
-					break
-				}
-			}
-			if engTitle == "" && hasLatinChars(mData.OriginalTitle) {
-				engTitle = strings.TrimSpace(mData.OriginalTitle)
-			}
-			seen := make(map[string]bool)
-			var alts []string
-			add := func(t string) {
-				t = strings.TrimSpace(t)
-				if t == "" || !hasLatinChars(t) {
-					return
-				}
-				l := strings.ToLower(t)
-				if !seen[l] {
-					seen[l] = true
-					alts = append(alts, t)
-				}
-			}
-			add(item.Title)
-			add(engTitle)
-			add(item.OriginalTitle)
-			for _, a := range mData.AlternativeTitles.Titles {
-				if a.ISO3166_1 == "US" || a.ISO3166_1 == "GB" || a.ISO3166_1 == "TR" || a.ISO3166_1 == "JP" || a.ISO3166_1 == "ROM" {
-					add(a.Title)
-				}
-			}
-			config.Library().UpdateMetadata(item.ID, engTitle, alts, nil)
-			item.EnglishTitle = engTitle
-			item.AltTitles = alts
-		}
+		altTitles = mergeMovieTitleVariants(append([]string{item.Title, item.OriginalTitle, englishTitle}, altTitles...)...)
+		config.Library().UpdateMetadata(item.ID, englishTitle, altTitles, nil)
+		item.EnglishTitle = englishTitle
+		item.AltTitles = altTitles
 		return
 	}
 
