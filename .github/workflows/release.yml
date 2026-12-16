@@ -4,6 +4,7 @@ on:
   push:
     tags:
       - "v*"
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -55,6 +56,9 @@ jobs:
 
       - name: Build Android library
         run: |
+          # gomobile bind requires golang.org/x/mobile in the module graph
+          go get -tool golang.org/x/mobile/cmd/gobind
+          go mod tidy
           mkdir -p dist
           gomobile bind \
             -v \
@@ -93,6 +97,7 @@ jobs:
           sha256sum * > SHA256SUMS
 
       - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
           generate_release_notes: true
