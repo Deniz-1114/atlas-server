@@ -1325,6 +1325,20 @@ func (h *Handler) HandleLiveStream(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+func appendPlaylistAuthToken(rawURL, token string) string {
+	if strings.TrimSpace(token) == "" {
+		return rawURL
+	}
+	parsed, err := url.Parse(rawURL)
+	if err != nil {
+		return rawURL
+	}
+	query := parsed.Query()
+	query.Set("token", token)
+	parsed.RawQuery = query.Encode()
+	return parsed.String()
+}
+
 // HandlePlaylistM3U dynamically generates an M3U8 playlist (/playlist.m3u & /playlist.m3u8)
 // for VLC (Android, iOS, Desktop), IINA, PotPlayer, and IPTV players that lack a WebDAV browser.
 func (h *Handler) HandlePlaylistM3U(w http.ResponseWriter, r *http.Request) {
@@ -1336,8 +1350,15 @@ func (h *Handler) HandlePlaylistM3U(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Disposition", `inline; filename="atlas-kutuphane.m3u"`)
 	}
 
-	// Determine client-reachable base URL
+	// Determine a client-reachable base URL while preserving HTTPS behind TLS or a reverse proxy.
 	baseURL := h.cfg.BaseURL
+	scheme := "http"
+	if r.TLS != nil {
+		scheme = "https"
+	}
+	if forwardedProto := strings.TrimSpace(strings.Split(r.Header.Get("X-Forwarded-Proto"), ",")[0]); strings.EqualFold(forwardedProto, "https") {
+		scheme = "https"
+	}
 	reqHost := strings.TrimSpace(r.Host)
 	if reqHost != "" {
 		lowHost := strings.ToLower(reqHost)
@@ -1345,15 +1366,19 @@ func (h *Handler) HandlePlaylistM3U(w http.ResponseWriter, r *http.Request) {
 			lan := config.DetectLANAddresses(h.cfg.Port)
 			if lan.PrimaryIP != "" && lan.PrimaryIP != "127.0.0.1" && (h.cfg.Host == "" || h.cfg.Host == "0.0.0.0" || h.cfg.Host == "::") {
 				baseURL = lan.PrimaryURL
+				if scheme == "https" {
+					baseURL = strings.Replace(baseURL, "http://", "https://", 1)
+				}
 			} else {
-				baseURL = "http://" + reqHost
+				baseURL = scheme + "://" + reqHost
 			}
 		} else {
-			baseURL = "http://" + reqHost
+			baseURL = scheme + "://" + reqHost
 		}
 	}
 
 	q := r.URL.Query()
+	playlistToken := strings.TrimSpace(q.Get("token"))
 	filterID := strings.TrimSpace(q.Get("id"))
 	filterType := strings.ToLower(strings.TrimSpace(q.Get("type")))
 	filterSeason, _ := strconv.Atoi(strings.TrimSpace(q.Get("season")))
@@ -1416,6 +1441,8 @@ func (h *Handler) HandlePlaylistM3U(w http.ResponseWriter, r *http.Request) {
 				baseURL, it.TMDBID, url.QueryEscape(it.Title), url.QueryEscape(it.Year))
 			streamURL := fmt.Sprintf("%s/stream/resolve?type=movie&tmdb_id=%d&title=%s&year=%s&provider=%s&audio=%s&quality=%s",
 				baseURL, it.TMDBID, url.QueryEscape(it.Title), url.QueryEscape(it.Year), url.QueryEscape(prov), url.QueryEscape(overrideAudio), url.QueryEscape(overrideQuality))
+			subURL = appendPlaylistAuthToken(subURL, playlistToken)
+			streamURL = appendPlaylistAuthToken(streamURL, playlistToken)
 			sb.WriteString(fmt.Sprintf("#EXTINF:-1 tvg-id=\"%d\" tvg-logo=\"%s\" group-title=\"Filmler\",%s\n#EXTVLCOPT:sub-file=%s\n%s\n",
 				it.TMDBID, logo, cleanTitle, subURL, streamURL))
 			continue
@@ -1458,6 +1485,8 @@ func (h *Handler) HandlePlaylistM3U(w http.ResponseWriter, r *http.Request) {
 					baseURL, it.Type, it.TMDBID, url.QueryEscape(it.Title), url.QueryEscape(it.Year), s.SeasonNumber, ep)
 				streamURL := fmt.Sprintf("%s/stream/resolve?type=%s&tmdb_id=%d&title=%s&year=%s&season=%d&episode=%d&provider=%s&audio=%s&quality=%s",
 					baseURL, it.Type, it.TMDBID, url.QueryEscape(it.Title), url.QueryEscape(it.Year), s.SeasonNumber, ep, url.QueryEscape(prov), url.QueryEscape(overrideAudio), url.QueryEscape(overrideQuality))
+				subURL = appendPlaylistAuthToken(subURL, playlistToken)
+				streamURL = appendPlaylistAuthToken(streamURL, playlistToken)
 				sb.WriteString(fmt.Sprintf("#EXTINF:-1 tvg-id=\"%d_S%02dE%02d\" tvg-logo=\"%s\" group-title=\"%s\",%s\n#EXTVLCOPT:sub-file=%s\n%s\n",
 					it.TMDBID, s.SeasonNumber, ep, logo, groupTitle, epLabel, subURL, streamURL))
 			}
@@ -6074,10 +6103,13 @@ const material3HTML = `<!DOCTYPE html>
         });
         document.addEventListener('fullscreenchange', updateFullscreenButton);
         document.addEventListener('webkitfullscreenchange', updateFullscreenButton);
-        video.addEventListener('play', updatePlayButton); video.addEventListener('pause', updatePlayButton);
+        function markActiveVideo() { window.atlasActiveVideo = video; }
+        stage.addEventListener('pointerdown', markActiveVideo);
+        video.addEventListener('play', function() { markActiveVideo(); updatePlayButton(); });
+        video.addEventListener('pause', updatePlayButton);
         video.addEventListener('timeupdate', updateTime); video.addEventListener('durationchange', updateTime); video.addEventListener('volumechange', updateVolume);
         video.addEventListener('emptied', function() { if (video._atlasFramePreview) video._atlasFramePreview.release(); });
-        video.addEventListener('click', function() { if (video.paused) video.play().catch(function() {}); else video.pause(); });
+        video.addEventListener('click', function() { markActiveVideo(); if (video.paused) video.play().catch(function() {}); else video.pause(); });
         stage.addEventListener('keydown', function(event) {
           if (event.target && /INPUT|SELECT|BUTTON/.test(event.target.tagName)) return;
           if (event.code === 'Space') { event.preventDefault(); if (video.paused) video.play().catch(function() {}); else video.pause(); }
@@ -9673,8 +9705,25 @@ const material3HTML = `<!DOCTYPE html>
     }
 
     atlasInstallCustomVideoControls();
+    function atlasVisibleVideoForSpace() {
+      var active = window.atlasActiveVideo;
+      if (active && active.isConnected && active.dataset.atlasControls === '1' && active.getClientRects().length) return active;
+      var visible = Array.prototype.filter.call(document.querySelectorAll('.atlas-custom-video-stage > video'), function(video) {
+        return video.dataset.atlasControls === '1' && video.getClientRects().length > 0;
+      });
+      for (var i = 0; i < visible.length; i++) if (!visible[i].paused && !visible[i].ended) return visible[i];
+      return visible.length === 1 ? visible[0] : null;
+    }
     document.addEventListener('keydown', function(event) {
       if (event.key === 'Escape' && !document.getElementById('atlasCatalogPlayerPage').hidden) closeAtlasCatalogPlayer();
+      if ((event.code !== 'Space' && event.key !== ' ') || event.defaultPrevented || event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
+      var target = event.target;
+      if (target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(target.tagName))) return;
+      var video = atlasVisibleVideoForSpace();
+      if (!video) return;
+      event.preventDefault();
+      if (video.paused || video.ended) video.play().catch(function() {});
+      else video.pause();
     });
 
     // Initial load sequence
