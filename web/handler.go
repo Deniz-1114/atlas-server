@@ -4099,6 +4099,8 @@ const material3HTML = `<!DOCTYPE html>
     .atlas-custom-video-stage { position:relative; width:100%; overflow:hidden; background:#000; }
     .atlas-custom-video-stage:focus-visible { outline:2px solid var(--md-sys-color-primary); outline-offset:2px; }
     .atlas-custom-video-stage > video { display:block; width:100%; max-width:100%; background:#000; }
+    .atlas-custom-video-stage:fullscreen,.atlas-custom-video-stage:-webkit-full-screen { display:flex; width:100vw !important; height:100vh !important; max-width:none !important; max-height:none !important; aspect-ratio:auto !important; align-items:center; justify-content:center; border-radius:0; }
+    .atlas-custom-video-stage:fullscreen > video,.atlas-custom-video-stage:-webkit-full-screen > video { width:100% !important; height:100% !important; max-width:100% !important; max-height:100% !important; aspect-ratio:auto !important; object-fit:contain !important; }
     .atlas-video-controls { position:absolute; z-index:4; right:0; bottom:0; left:0; display:flex; align-items:center; gap:10px; min-height:54px; padding:10px 14px; color:#fff; background:linear-gradient(transparent,rgba(0,0,0,.86)); opacity:1; transition:opacity .18s ease; }
     .atlas-custom-video-stage.atlas-controls-idle .atlas-video-controls { opacity:.18; }
     .atlas-custom-video-stage.atlas-controls-idle:hover .atlas-video-controls,.atlas-custom-video-stage.atlas-controls-idle:focus-within .atlas-video-controls { opacity:1; }
@@ -5381,6 +5383,8 @@ const material3HTML = `<!DOCTYPE html>
       layers: 'M11.99 18.54l-7.37-5.73L3 14.07l9 7 9-7-1.63-1.27-7.38 5.74zM12 16l7.36-5.73L21 9l-9-7-9 7 1.63 1.27L12 16z',
       volume: 'M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z',
       volumeOff: 'M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z',
+      fullscreen: 'M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z',
+      fullscreenExit: 'M5 16h3v3h2v-5H5v2zm3-8H5v2h5V5H8v3zm6 11h2v-3h3v-2h-5v5zm2-11V5h-2v5h5V8h-3z',
       external: 'M19 19H5V5h7V3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14c1.1 0 2-.9 2-2v-7h-2v7zM14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7z'
     };
 
@@ -5940,7 +5944,7 @@ const material3HTML = `<!DOCTYPE html>
         [['0.75','0.75×'],['1','1×'],['1.25','1.25×'],['1.5','1.5×'],['2','2×']].forEach(function(entry) { var option=document.createElement('option'); option.value=entry[0]; option.textContent=entry[1]; rate.appendChild(option); });
         rate.value = '1';
         var fullscreen = document.createElement('button'); fullscreen.type = 'button'; fullscreen.className = 'atlas-video-control-btn';
-        fullscreen.title = t('Tam ekran', 'Fullscreen'); fullscreen.setAttribute('aria-label', fullscreen.title); fullscreen.innerHTML = atlasIcon('external', 16);
+        fullscreen.title = t('Tam ekran', 'Fullscreen'); fullscreen.setAttribute('aria-label', fullscreen.title); fullscreen.innerHTML = atlasIcon('fullscreen', 18);
         controls.append(play, current, seek, duration, mute, volume, rate, fullscreen);
         stage.appendChild(controls);
         var framePreview = document.createElement('div');
@@ -6049,12 +6053,27 @@ const material3HTML = `<!DOCTYPE html>
         volume.addEventListener('input', function() { video.volume = Number(volume.value); video.muted = video.volume === 0; updateVolume(); });
         seek.addEventListener('input', function() { if (Number.isFinite(video.duration)) video.currentTime = Number(seek.value) / 1000 * video.duration; });
         rate.addEventListener('change', function() { video.playbackRate = Number(rate.value) || 1; });
+        function updateFullscreenButton() {
+          var isFullscreen = document.fullscreenElement === stage || document.webkitFullscreenElement === stage;
+          fullscreen.innerHTML = atlasIcon(isFullscreen ? 'fullscreenExit' : 'fullscreen', 18);
+          fullscreen.title = isFullscreen ? t('Tam ekrandan çık', 'Exit fullscreen') : t('Tam ekran', 'Fullscreen');
+          fullscreen.setAttribute('aria-label', fullscreen.title);
+        }
         fullscreen.addEventListener('click', function() {
           var target = stage;
-          if (document.fullscreenElement) document.exitFullscreen().catch(function() {});
-          else if (target.requestFullscreen) target.requestFullscreen().catch(function() {});
-          else if (video.webkitEnterFullscreen) video.webkitEnterFullscreen();
+          if (document.fullscreenElement || document.webkitFullscreenElement) {
+            var exitFullscreen = document.exitFullscreen || document.webkitExitFullscreen;
+            if (exitFullscreen) {
+              var exitPromise = exitFullscreen.call(document);
+              if (exitPromise && exitPromise.catch) exitPromise.catch(function() {});
+            }
+          } else if (target.requestFullscreen) {
+            var fullscreenPromise = target.requestFullscreen();
+            if (fullscreenPromise && fullscreenPromise.catch) fullscreenPromise.catch(function() {});
+          } else if (video.webkitEnterFullscreen) video.webkitEnterFullscreen();
         });
+        document.addEventListener('fullscreenchange', updateFullscreenButton);
+        document.addEventListener('webkitfullscreenchange', updateFullscreenButton);
         video.addEventListener('play', updatePlayButton); video.addEventListener('pause', updatePlayButton);
         video.addEventListener('timeupdate', updateTime); video.addEventListener('durationchange', updateTime); video.addEventListener('volumechange', updateVolume);
         video.addEventListener('emptied', function() { if (video._atlasFramePreview) video._atlasFramePreview.release(); });
