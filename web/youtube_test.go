@@ -39,7 +39,7 @@ func TestYouTubeTabUsesDirectVideoPlayback(t *testing.T) {
 	if !strings.Contains(page, `id="ytPlayerVideo"`) || strings.Contains(page, `id="ytPlayerFrame"`) || strings.Contains(page, "youtube-nocookie.com/embed/") {
 		t.Fatal("YouTube player should use a direct HTML video element, not an embed iframe")
 	}
-	for _, want := range []string{"atlas-yt-thumb-wrap", "atlas-yt-watch-overlay", "atlas-yt-channel-avatar", "#ytViewFilters .m3-filter-chip.active"} {
+	for _, want := range []string{"atlas-yt-thumb-wrap", "atlas-yt-watch-overlay", "atlas-yt-channel-avatar", "#ytViewFilters .m3-filter-chip.active", "atlas-yt-watch-layout", "id=\"ytUpNext\"", "ytFollowCurrentChannel"} {
 		if !strings.Contains(page, want) { t.Errorf("YouTube page is missing its refreshed discovery UI element %q", want) }
 	}
 	if !strings.Contains(page, "ytApi('stream?id='") {
