@@ -5917,7 +5917,22 @@ const material3HTML = `<!DOCTYPE html>
         return;
       }
 
+      // Desktop browsers can silently ignore vlc:// when VLC has not registered
+      // its URL handler. Keep the Atlas tab available and offer a usable network-
+      // stream URL instead of making the click appear to do nothing.
+      var vlcOpened = false;
+      var markVlcOpened = function() { vlcOpened = true; };
+      window.addEventListener('blur', markVlcOpened, { once: true });
       window.location.href = 'vlc://' + streamUrl;
+      window.setTimeout(function() {
+        window.removeEventListener('blur', markVlcOpened);
+        if (vlcOpened || document.visibilityState !== 'visible' || !document.hasFocus()) return;
+        var fallbackMessage = t(
+          'VLC otomatik açılmadı. VLC içinde Ctrl+N (Ağ Akışı Aç) seçip bu adresi yapıştırın:',
+          'VLC did not launch. In VLC, press Ctrl+N (Open Network Stream) and paste this URL:'
+        );
+        window.prompt(fallbackMessage, streamUrl);
+      }, 1800);
     }
 
     function openFullPlaylistInVLC() {

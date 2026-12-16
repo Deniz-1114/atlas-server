@@ -106,7 +106,8 @@ func TestUIHasSharedCustomVideoPlayerAndBrowserPlayback(t *testing.T) {
 		`fullscreen: 'M7 14H5v5h5v-2H7v-3`, `atlas-custom-video-stage:fullscreen > video`,
 		`object-fit:contain !important`, `fullscreen.innerHTML = atlasIcon(isFullscreen ? 'fullscreenExit' : 'fullscreen', 18)`,
 		`function atlasVisibleVideoForSpace()`, `event.code !== 'Space' && event.key !== ' '`,
-		`video.play().catch(function() {})`,
+		`VLC did not launch. In VLC, press Ctrl+N (Open Network Stream) and paste this URL:`,
+		`window.prompt(fallbackMessage, streamUrl)`, `video.play().catch(function() {})`,
 	} {
 		if !strings.Contains(material3HTML, want) {
 			t.Errorf("main UI is missing browser-player feature %q", want)
