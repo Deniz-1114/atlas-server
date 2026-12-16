@@ -1487,6 +1487,7 @@ type YouTubeSearchResult struct {
 	VideoID     string
 	Title       string
 	Channel     string
+	ChannelID   string
 	Duration    string
 	DurationSec int
 }
@@ -1541,11 +1542,13 @@ func SearchYouTubeInnertube(ctx context.Context, query string) []YouTubeSearchRe
 					seen[vid] = true
 					title := extractRunsText(vr["title"])
 					channel := extractRunsText(vr["ownerText"])
+					channelID := findYouTubeBrowseID(vr["ownerText"])
 					dur := extractRunsText(vr["lengthText"])
 					results = append(results, YouTubeSearchResult{
 						VideoID:     vid,
 						Title:       title,
 						Channel:     channel,
+						ChannelID:   channelID,
 						Duration:    dur,
 						DurationSec: parseDurationSeconds(dur),
 					})
@@ -1577,6 +1580,27 @@ func extractRunsText(v any) string {
 		if r0, ok := runs[0].(map[string]any); ok {
 			if txt, ok := r0["text"].(string); ok {
 				return txt
+			}
+		}
+	}
+	return ""
+}
+
+func findYouTubeBrowseID(v any) string {
+	switch value := v.(type) {
+	case map[string]any:
+		if id, ok := value["browseId"].(string); ok && strings.HasPrefix(id, "UC") {
+			return id
+		}
+		for _, child := range value {
+			if id := findYouTubeBrowseID(child); id != "" {
+				return id
+			}
+		}
+	case []any:
+		for _, child := range value {
+			if id := findYouTubeBrowseID(child); id != "" {
+				return id
 			}
 		}
 	}

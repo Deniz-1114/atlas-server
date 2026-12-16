@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"anthology-dav/auth"
@@ -21,6 +22,7 @@ import (
 	"anthology-dav/providers"
 	"anthology-dav/stream"
 	"anthology-dav/vfs"
+	"anthology-dav/youtube"
 )
 
 //go:embed assets/logo.png
@@ -36,6 +38,9 @@ type Handler struct {
 	resolver *stream.MultiResolver
 	liveMgr  *live.Manager
 	proxy    *stream.ProxyHandler
+	ytMu     sync.Mutex
+	ytStore  *youtube.Store
+	ytErr    error
 }
 
 // NewHandler creates a new Web UI Handler.
@@ -65,6 +70,10 @@ func (h *Handler) getLiveManager() *live.Manager {
 
 // ServeHTTP handles root "/" requests, static embedded assets or routes to APIs.
 func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	if r.URL.Path == "/youtube" || r.URL.Path == "/youtube/" {
+		h.serveYouTubePage(w, r)
+		return
+	}
 	if r.URL.Path == "/" {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Header().Set("Cache-Control", "no-store, no-cache, must-revalidate")
@@ -108,6 +117,8 @@ func (h *Handler) HandleAPI(w http.ResponseWriter, r *http.Request) {
 
 	path := strings.TrimPrefix(r.URL.Path, "/api")
 	switch {
+	case strings.HasPrefix(path, "/youtube/"):
+		h.handleYouTubeAPI(w, r, path)
 	case path == "/auth/register" && r.Method == http.MethodPost:
 		h.handleAuthRegister(w, r)
 	case path == "/auth/login" && r.Method == http.MethodPost:
@@ -4024,6 +4035,11 @@ const material3HTML = `<!DOCTYPE html>
           <span class="m3-rail-label" data-tr="Keşfet" data-en="Discover">Keşfet</span>
         </button>
 
+        <button class="m3-rail-item" onclick="window.location.href='/youtube'" id="railTabYouTube" title="YouTube Profiles">
+          <div class="m3-rail-indicator m3-ripple-container"><svg class="m3-icon" viewBox="0 0 24 24"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31 31 0 0 0 0 12a31 31 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31 31 0 0 0 24 12a31 31 0 0 0-.5-5.8zM9.6 15.6V8.4l6.2 3.6-6.2 3.6z"/></svg></div>
+          <span class="m3-rail-label">YouTube</span>
+        </button>
+
         <button class="m3-rail-item" onclick="switchTab('library')" id="railTabLibrary" title="Kütüphanem">
           <div class="m3-rail-indicator m3-ripple-container">
             <svg class="m3-icon" viewBox="0 0 24 24"><path d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-8 12.5v-9l6 4.5-6 4.5z"/></svg>
@@ -4597,6 +4613,11 @@ const material3HTML = `<!DOCTYPE html>
           <svg class="m3-icon" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
         </div>
         <span class="m3-bottom-label" data-tr="Keşfet" data-en="Discover">Keşfet</span>
+      </button>
+
+      <button class="m3-bottom-item" onclick="window.location.href='/youtube'" id="bottomTabYouTube">
+        <div class="m3-bottom-indicator m3-ripple-container"><svg class="m3-icon" viewBox="0 0 24 24"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31 31 0 0 0 0 12a31 31 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31 31 0 0 0 24 12a31 31 0 0 0-.5-5.8zM9.6 15.6V8.4l6.2 3.6-6.2 3.6z"/></svg></div>
+        <span class="m3-bottom-label">YouTube</span>
       </button>
 
       <button class="m3-bottom-item" onclick="switchTab('library')" id="bottomTabLibrary">
