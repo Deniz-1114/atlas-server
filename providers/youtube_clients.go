@@ -27,6 +27,15 @@ type youtubePlayerClient struct {
 	fields  map[string]any
 }
 
+// Keep metadata labels stable, but do not use the client's locale as the audio
+// preference. Audio selection below prioritizes YouTube's explicitly marked
+// original track, regardless of its language.
+const (
+	youtubeMetadataLanguage = "en"
+	youtubeMetadataRegion   = "US"
+	youtubeAcceptLanguage   = "en-US,en;q=0.9"
+)
+
 var tubeHausPlayerClients = []youtubePlayerClient{
 	{
 		name: "VISIONOS", version: "1.02", id: "101",
@@ -73,7 +82,7 @@ func ExtractYouTubePlayerClientStreams(ctx context.Context, videoIDOrURL string)
 		payload := map[string]any{
 			"context": map[string]any{"client": map[string]any{
 				"clientName": client.name, "clientVersion": client.version,
-				"hl": "en", "gl": "US", "userAgent": client.ua,
+				"hl": youtubeMetadataLanguage, "gl": youtubeMetadataRegion, "userAgent": client.ua,
 			}},
 			"videoId": videoID, "contentCheckOk": true, "racyCheckOk": true,
 		}
@@ -88,7 +97,7 @@ func ExtractYouTubePlayerClientStreams(ctx context.Context, videoIDOrURL string)
 			"User-Agent": client.ua,
 			"Origin": "https://www.youtube.com",
 			"Referer": "https://www.youtube.com/",
-			"Accept-Language": "en-US,en;q=0.9",
+			"Accept-Language": youtubeAcceptLanguage,
 			"X-YouTube-Client-Name": client.id,
 			"X-YouTube-Client-Version": client.version,
 		}
@@ -147,7 +156,7 @@ func youtubeVisitorData(ctx context.Context) string {
 		"https://www.youtube.com/?hl=en&gl=US&persist_gl=1&persist_hl=1",
 		map[string]string{
 			"User-Agent": tubeHausPlayerClients[0].ua,
-			"Accept-Language": "en-US,en;q=0.9",
+			"Accept-Language": youtubeAcceptLanguage,
 		}, nil)
 	if err != nil || status != http.StatusOK {
 		return ""
@@ -165,13 +174,20 @@ func youtubeVisitorData(ctx context.Context) string {
 	return visitor
 }
 
+type youtubeClientAudioTrack struct {
+	ID             string `json:"id"`
+	DisplayName    string `json:"displayName"`
+	AudioIsDefault bool   `json:"audioIsDefault"`
+}
+
 type youtubeClientFormat struct {
-	URL          string `json:"url"`
-	MimeType     string `json:"mimeType"`
-	QualityLabel string `json:"qualityLabel"`
-	Height       int    `json:"height"`
-	FPS          int    `json:"fps"`
-	Bitrate      int    `json:"bitrate"`
+	URL          string                 `json:"url"`
+	MimeType     string                 `json:"mimeType"`
+	QualityLabel string                 `json:"qualityLabel"`
+	Height       int                    `json:"height"`
+	FPS          int                    `json:"fps"`
+	Bitrate      int                    `json:"bitrate"`
+	AudioTrack   youtubeClientAudioTrack `json:"audioTrack"`
 }
 
 type youtubeClientPlayerResponse struct {
@@ -199,7 +215,7 @@ func parseYouTubeClientPlayerResponse(body []byte, client youtubePlayerClient, e
 		"User-Agent": client.ua,
 		"Origin": "https://www.youtube.com",
 		"Referer": "https://www.youtube.com/",
-		"Accept-Language": "en-US,en;q=0.9",
+		"Accept-Language": youtubeAcceptLanguage,
 	}
 	var sources []StreamSource
 	if response.StreamingData.HLSManifestURL != "" {
@@ -220,7 +236,14 @@ func parseYouTubeClientPlayerResponse(body []byte, client youtubePlayerClient, e
 			formats = append(formats, format)
 		}
 	}
-	sort.SliceStable(formats, func(i, j int) bool { return formats[i].Height > formats[j].Height })
+	sort.SliceStable(formats, func(i, j int) bool {
+		originalI := youtubeClientTrackIsOriginal(formats[i].AudioTrack)
+		originalJ := youtubeClientTrackIsOriginal(formats[j].AudioTrack)
+		if originalI != originalJ {
+			return originalI
+		}
+		return formats[i].Height > formats[j].Height
+	})
 	seen := make(map[string]bool)
 	for _, format := range formats {
 		if format.URL == "" || seen[format.URL] || !strings.HasPrefix(strings.ToLower(format.MimeType), "video/") {
@@ -236,14 +259,45 @@ func parseYouTubeClientPlayerResponse(body []byte, client youtubePlayerClient, e
 		if quality == "" {
 			quality = "Auto"
 		}
+		audioType := AudioTypeUnknown
+		audioLanguage := youtubeClientTrackLanguage(format.AudioTrack.ID)
+		if youtubeClientTrackIsOriginal(format.AudioTrack) {
+			audioType = AudioTypeOriginal
+		}
 		sources = append(sources, StreamSource{
 			Name: "YouTube " + client.name + " " + quality,
 			Title: response.VideoDetails.Title + " • " + quality,
 			URL: format.URL, Quality: quality, Format: "mp4", Headers: headers,
+			AudioType: audioType, AudioLang: audioLanguage,
 		})
 		seen[format.URL] = true
 	}
-	return sources
+	return prioritizeOriginalYouTubeSources(sources)
+}
+
+func youtubeClientTrackIsOriginal(track youtubeClientAudioTrack) bool {
+	return strings.Contains(strings.ToLower(track.DisplayName), "original") || strings.Contains(strings.ToLower(track.ID), "original")
+}
+
+func youtubeClientTrackLanguage(trackID string) string {
+	language, _, _ := strings.Cut(trackID, ".")
+	return strings.TrimSpace(language)
+}
+
+func prioritizeOriginalYouTubeSources(sources []StreamSource) []StreamSource {
+	if len(sources) < 2 {
+		return sources
+	}
+	prioritized := make([]StreamSource, 0, len(sources))
+	remaining := make([]StreamSource, 0, len(sources))
+	for _, source := range sources {
+		if source.AudioType == AudioTypeOriginal {
+			prioritized = append(prioritized, source)
+		} else {
+			remaining = append(remaining, source)
+		}
+	}
+	return append(prioritized, remaining...)
 }
 
 func formatHasVideoAndAudio(mimeType string) bool {

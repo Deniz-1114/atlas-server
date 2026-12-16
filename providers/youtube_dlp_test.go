@@ -48,6 +48,20 @@ func TestParseYouTubeDLPFormatsSupportsSingleDirectResult(t *testing.T) {
 	}
 }
 
+func TestParseYouTubeDLPFormatsPrioritizesOriginalAudio(t *testing.T) {
+	info := ytDLPVideoInfo{
+		Title: "Multi-language video",
+		Formats: []ytDLPFormat{
+			{URL: "https://rr.googlevideo.com/english-720.mp4", Ext: "mp4", Protocol: "https", Height: 720, VCodec: "avc1", ACodec: "mp4a", FormatNote: "English", Language: "en"},
+			{URL: "https://rr.googlevideo.com/turkish-original-360.mp4", Ext: "mp4", Protocol: "https", Height: 360, VCodec: "avc1", ACodec: "mp4a", FormatNote: "Turkish (Original)", Language: "tr"},
+		},
+	}
+	sources := parseYouTubeDLPFormats(info)
+	if len(sources) != 2 || sources[0].URL != "https://rr.googlevideo.com/turkish-original-360.mp4" || sources[0].AudioType != AudioTypeOriginal || sources[0].AudioLang != "tr" {
+		t.Fatalf("original audio was not prioritized: %#v", sources)
+	}
+}
+
 func TestYouTubeDLPResolversParseJSONFromConfiguredBinary(t *testing.T) {
 	binary := filepath.Join(t.TempDir(), "fake-yt-dlp")
 	script := `#!/bin/sh
