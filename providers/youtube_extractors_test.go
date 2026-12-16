@@ -1,6 +1,9 @@
 package providers
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func TestParseYouTubePlayerResponsePrefersHLS(t *testing.T) {
 	body := []byte(`{"videoDetails":{"title":"Live event"},"streamingData":{"hlsManifestUrl":"https://manifest.googlevideo.com/live.m3u8","formats":[{"url":"https://rr.googlevideo.com/video.mp4","height":720}]}}`)
@@ -71,6 +74,15 @@ func TestExtractYouTubeChannelThumbnail(t *testing.T) {
 	}
 	if got := extractYouTubeChannelThumbnail(map[string]any{}); got != "" {
 		t.Fatalf("missing channel avatar = %q", got)
+	}
+}
+
+func TestYouTubePlayerRequestsPreferTurkishAudio(t *testing.T) {
+	if youtubePreferredLanguage != "tr" || youtubePreferredRegion != "TR" {
+		t.Fatalf("YouTube player locale = %s/%s, want Turkish locale tr/TR", youtubePreferredLanguage, youtubePreferredRegion)
+	}
+	if !strings.HasPrefix(youtubeAcceptLanguage, "tr-TR,tr") {
+		t.Fatalf("YouTube Accept-Language = %q, want Turkish-first preference", youtubeAcceptLanguage)
 	}
 }
 

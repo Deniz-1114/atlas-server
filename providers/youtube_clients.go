@@ -27,6 +27,15 @@ type youtubePlayerClient struct {
 	fields  map[string]any
 }
 
+// Keep YouTube's requested audio-track locale aligned with Atlas's Turkish-first
+// UI. An English client locale can make YouTube choose an English auto-dub over
+// the video's original Turkish audio.
+const (
+	youtubePreferredLanguage = "tr"
+	youtubePreferredRegion   = "TR"
+	youtubeAcceptLanguage    = "tr-TR,tr;q=0.9,en-US;q=0.8,en;q=0.7"
+)
+
 var tubeHausPlayerClients = []youtubePlayerClient{
 	{
 		name: "VISIONOS", version: "1.02", id: "101",
@@ -73,7 +82,7 @@ func ExtractYouTubePlayerClientStreams(ctx context.Context, videoIDOrURL string)
 		payload := map[string]any{
 			"context": map[string]any{"client": map[string]any{
 				"clientName": client.name, "clientVersion": client.version,
-				"hl": "en", "gl": "US", "userAgent": client.ua,
+				"hl": youtubePreferredLanguage, "gl": youtubePreferredRegion, "userAgent": client.ua,
 			}},
 			"videoId": videoID, "contentCheckOk": true, "racyCheckOk": true,
 		}
@@ -88,7 +97,7 @@ func ExtractYouTubePlayerClientStreams(ctx context.Context, videoIDOrURL string)
 			"User-Agent": client.ua,
 			"Origin": "https://www.youtube.com",
 			"Referer": "https://www.youtube.com/",
-			"Accept-Language": "en-US,en;q=0.9",
+			"Accept-Language": youtubeAcceptLanguage,
 			"X-YouTube-Client-Name": client.id,
 			"X-YouTube-Client-Version": client.version,
 		}
@@ -144,10 +153,10 @@ func youtubeVisitorData(ctx context.Context) string {
 	fetchCtx, cancel := context.WithTimeout(ctx, 4*time.Second)
 	defer cancel()
 	body, status, _, _, err := FetchBytes(fetchCtx, http.MethodGet,
-		"https://www.youtube.com/?hl=en&gl=US&persist_gl=1&persist_hl=1",
+		"https://www.youtube.com/?hl=tr&gl=TR&persist_gl=1&persist_hl=1",
 		map[string]string{
 			"User-Agent": tubeHausPlayerClients[0].ua,
-			"Accept-Language": "en-US,en;q=0.9",
+			"Accept-Language": youtubeAcceptLanguage,
 		}, nil)
 	if err != nil || status != http.StatusOK {
 		return ""
@@ -199,7 +208,7 @@ func parseYouTubeClientPlayerResponse(body []byte, client youtubePlayerClient, e
 		"User-Agent": client.ua,
 		"Origin": "https://www.youtube.com",
 		"Referer": "https://www.youtube.com/",
-		"Accept-Language": "en-US,en;q=0.9",
+		"Accept-Language": youtubeAcceptLanguage,
 	}
 	var sources []StreamSource
 	if response.StreamingData.HLSManifestURL != "" {
