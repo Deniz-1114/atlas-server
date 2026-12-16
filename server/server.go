@@ -332,10 +332,6 @@ func Start(opts Options) (*Instance, error) {
 		})
 	})
 
-	// Standalone local-profile YouTube experience.
-	mux.HandleFunc("/youtube", webHandler.ServeHTTP)
-	mux.HandleFunc("/youtube/", webHandler.ServeHTTP)
-
 	// Root, Static Assets and Web UI handler
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/" || r.URL.Path == "/logo.png" || r.URL.Path == "/favicon.ico" || strings.HasPrefix(r.URL.Path, "/assets/") {
