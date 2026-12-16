@@ -4096,6 +4096,37 @@ const material3HTML = `<!DOCTYPE html>
     @media(max-width:650px) { .atlas-yt-topbar { gap:10px; } .atlas-yt-avatar { width:36px; height:36px; } .atlas-yt-toolbar { margin-right:-16px; margin-left:-16px; padding-right:16px; padding-left:16px; } .atlas-yt-grid { grid-template-columns:1fr; gap:22px; } .atlas-yt-thumb-wrap { border-radius:6px; } .atlas-yt-card-body { gap:10px; padding-top:9px; } .atlas-yt-card-title { font-size:14px; } .atlas-yt-watch-layout { grid-template-columns:minmax(0,1fr); gap:18px; padding:0 0 16px; } .atlas-yt-player-video { max-height:calc(100vh - 240px); } .atlas-yt-watch-channel { align-items:flex-start; flex-wrap:wrap; } .atlas-yt-watch-channel-copy { padding-top:4px; } .atlas-yt-watch-actions { width:100%; padding-left:52px; } .atlas-yt-next-card { grid-template-columns:minmax(100px,38%) minmax(0,1fr); } }
     @media(max-width:650px) { .atlas-yt-channel-header { gap:10px; flex-wrap:wrap; } .atlas-yt-channel-identity { order:-1; flex-basis:100%; gap:12px; } .atlas-yt-channel-identity .atlas-yt-channel-avatar { width:72px; height:72px; flex-basis:72px; } .atlas-yt-channel-identity h2 { font-size:20px; } .atlas-yt-channel-search { flex-basis:100%; } .atlas-yt-channel-date-filters { max-width:100%; overflow-x:auto; flex-wrap:nowrap; } }
     @media(max-width:380px) { .atlas-yt-profile-menu { right:-4px; } }
+    .atlas-custom-video-stage { position:relative; width:100%; overflow:hidden; background:#000; }
+    .atlas-custom-video-stage:focus-visible { outline:2px solid var(--md-sys-color-primary); outline-offset:2px; }
+    .atlas-custom-video-stage > video { display:block; width:100%; max-width:100%; background:#000; }
+    .atlas-video-controls { position:absolute; z-index:4; right:0; bottom:0; left:0; display:flex; align-items:center; gap:10px; min-height:54px; padding:10px 14px; color:#fff; background:linear-gradient(transparent,rgba(0,0,0,.86)); opacity:1; transition:opacity .18s ease; }
+    .atlas-custom-video-stage.atlas-controls-idle .atlas-video-controls { opacity:.18; }
+    .atlas-custom-video-stage.atlas-controls-idle:hover .atlas-video-controls,.atlas-custom-video-stage.atlas-controls-idle:focus-within .atlas-video-controls { opacity:1; }
+    .atlas-video-control-btn { display:grid; width:34px; height:34px; flex:0 0 auto; place-items:center; border:0; border-radius:50%; background:transparent; color:#fff; cursor:pointer; }
+    .atlas-video-control-btn:hover { background:#ffffff26; }
+    .atlas-video-control-btn svg { width:20px; height:20px; fill:currentColor; }
+    .atlas-video-time { flex:0 0 auto; font:12px ui-monospace,SFMono-Regular,Menlo,monospace; font-variant-numeric:tabular-nums; white-space:nowrap; }
+    .atlas-video-seek { flex:1 1 auto; min-width:35px; accent-color:var(--md-sys-color-primary); }
+    .atlas-video-volume { width:76px; flex:0 1 76px; accent-color:var(--md-sys-color-primary); }
+    .atlas-video-settings { width:68px; height:30px; border:1px solid #ffffff44; border-radius:8px; background:#111c; color:#fff; }
+    .atlas-frame-preview { position:absolute; z-index:6; display:none; width:176px; padding:5px; overflow:hidden; border:1px solid #ffffff55; border-radius:8px; background:#080a0fee; box-shadow:0 6px 22px #0009; pointer-events:none; transform:translateX(-50%); }
+    .atlas-frame-preview.visible { display:block; }
+    .atlas-frame-preview canvas { display:block; width:166px; height:94px; border-radius:4px; background:#111; object-fit:cover; }
+    .atlas-frame-preview span { display:block; padding-top:4px; color:#fff; text-align:center; font:11px ui-monospace,SFMono-Regular,Menlo,monospace; }
+    .atlas-frame-preview-source { position:fixed !important; z-index:-1 !important; top:0 !important; left:-2000px !important; width:160px !important; height:90px !important; opacity:.001 !important; pointer-events:none !important; }
+    #atlasCatalogPlayerPage { position:fixed; z-index:10050; inset:0; display:flex; flex-direction:column; background:#050607; color:#fff; }
+    #atlasCatalogPlayerPage[hidden] { display:none !important; }
+    .atlas-catalog-player-header { display:flex; align-items:center; gap:14px; min-height:70px; padding:12px 22px; border-bottom:1px solid #ffffff1c; }
+    .atlas-catalog-player-title { min-width:0; flex:1; }
+    .atlas-catalog-player-title strong,.atlas-catalog-player-title span { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .atlas-catalog-player-title strong { font-size:16px; }
+    .atlas-catalog-player-title span { margin-top:4px; color:#b7bdc6; font-size:12px; }
+    .atlas-catalog-player-video-wrap { display:flex; min-height:0; flex:1; align-items:center; justify-content:center; }
+    .atlas-catalog-player-video-wrap .atlas-custom-video-stage { width:min(100%, calc((100vh - 150px) * 16 / 9)); max-height:calc(100vh - 120px); aspect-ratio:16/9; }
+    .atlas-catalog-player-video-wrap video { width:100%; height:100%; object-fit:contain; }
+    .atlas-catalog-player-status { min-height:34px; padding:8px 18px; color:#c9cdd4; text-align:center; font-size:12px; }
+    .atlas-catalog-player-status.error { color:#ffb4ab; }
+    @media(max-width:650px) { .atlas-video-controls { gap:5px; min-height:48px; padding:7px 8px; } .atlas-video-time { font-size:10px; } .atlas-video-volume { width:48px; flex-basis:48px; } .atlas-video-settings { width:58px; } .atlas-catalog-player-header { min-height:58px; padding:8px 12px; } .atlas-catalog-player-video-wrap .atlas-custom-video-stage { width:100%; max-height:calc(100vh - 112px); } }
   </style>
   <script>
     (function() {
@@ -4997,6 +5028,10 @@ const material3HTML = `<!DOCTYPE html>
           <svg class="atlas-ico atlas-ico-sm" viewBox="0 0 24 24"><path d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
           <span data-tr="Taramayı Yenile" data-en="Rescan">Taramayı Yenile</span>
         </button>
+        <button class="m3-pill-btn primary m3-ripple-container" style="height:36px; padding:0 14px; font-size:12px;" onclick="playModalCurrentInBrowser()">
+          <svg class="atlas-ico atlas-ico-sm" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+          <span data-tr="Tarayıcıda Oynat" data-en="Play in Browser">Tarayıcıda Oynat</span>
+        </button>
         <button class="m3-pill-btn vlc m3-ripple-container" style="height:36px; padding:0 14px; font-size:12px;" onclick="playModalCurrentInVLC()">
           <svg class="atlas-ico atlas-ico-sm" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
           <span data-tr="VLC'de Aç" data-en="Open in VLC">VLC'de Aç</span>
@@ -5010,6 +5045,17 @@ const material3HTML = `<!DOCTYPE html>
       <div class="m3-dialog-body" id="modalSourceList"></div>
     </div>
   </div>
+
+  <section id="atlasCatalogPlayerPage" aria-label="Video player" hidden>
+    <header class="atlas-catalog-player-header">
+      <button class="m3-icon-btn" type="button" onclick="closeAtlasCatalogPlayer()" title="Close player" aria-label="Close player"><svg class="m3-icon" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg></button>
+      <div class="atlas-catalog-player-title"><strong id="atlasCatalogPlayerTitle">Atlas Player</strong><span id="atlasCatalogPlayerSubtitle">Browser playback</span></div>
+      <button class="m3-pill-btn vlc" type="button" onclick="atlasCatalogPlayerOpenVLC()"><span>VLC</span></button>
+      <button class="m3-pill-btn" type="button" onclick="atlasCatalogPlayerFullscreen()"><span data-tr="Tam ekran" data-en="Fullscreen">Tam ekran</span></button>
+    </header>
+    <div class="atlas-catalog-player-video-wrap"><video id="atlasCatalogPlayerVideo" playsinline preload="metadata"></video></div>
+    <div id="atlasCatalogPlayerStatus" class="atlas-catalog-player-status" role="status" aria-live="polite"></div>
+  </section>
 
   <!-- MODAL 4: LIVE TV PLAYER MODAL -->
   <div class="m3-scrim" id="livePlayerModal" onclick="if(event.target===this) closeLivePlayerModal()">
@@ -5267,6 +5313,9 @@ const material3HTML = `<!DOCTYPE html>
     let activeSearchFilter = 'all';
     let lastSearchResults = [];
     let activeModalItem = null;
+    let atlasCatalogHls = null;
+    let atlasCatalogRequest = 0;
+    let atlasVideoControlsInitialized = false;
     let serverLanInfo = null;
     let serverStatusInfo = null;
     let ytProfileId = 'default';
@@ -5846,6 +5895,309 @@ const material3HTML = `<!DOCTYPE html>
       openInVLC(playlistUrl, 'Atlas Kütüphanesi');
     }
 
+    function atlasFormatPlayerTime(value) {
+      if (!Number.isFinite(value) || value < 0) return '0:00';
+      var seconds = Math.floor(value);
+      var hours = Math.floor(seconds / 3600);
+      var minutes = Math.floor((seconds % 3600) / 60);
+      var remainder = seconds % 60;
+      return hours ? hours + ':' + String(minutes).padStart(2, '0') + ':' + String(remainder).padStart(2, '0') : minutes + ':' + String(remainder).padStart(2, '0');
+    }
+
+    function atlasInstallCustomVideoControls() {
+      if (atlasVideoControlsInitialized) return;
+      atlasVideoControlsInitialized = true;
+      document.querySelectorAll('video').forEach(function(video) {
+        if (video.dataset.atlasControls === '1') return;
+        video.dataset.atlasControls = '1';
+        video.controls = false;
+        video.removeAttribute('controls');
+        video.setAttribute('playsinline', '');
+        var stage = document.createElement('div');
+        stage.className = 'atlas-custom-video-stage';
+        stage.tabIndex = 0;
+        stage.setAttribute('role', 'group');
+        stage.setAttribute('aria-label', t('Video player controls', 'Video player controls'));
+        video.parentNode.insertBefore(stage, video);
+        stage.appendChild(video);
+
+        var controls = document.createElement('div');
+        controls.className = 'atlas-video-controls';
+        var play = document.createElement('button');
+        play.type = 'button'; play.className = 'atlas-video-control-btn';
+        play.title = t('Oynat / Duraklat', 'Play / Pause');
+        play.setAttribute('aria-label', play.title);
+        play.innerHTML = atlasIcon('play', 18);
+        var current = document.createElement('span'); current.className = 'atlas-video-time'; current.textContent = '0:00';
+        var seek = document.createElement('input'); seek.type = 'range'; seek.className = 'atlas-video-seek'; seek.min = '0'; seek.max = '1000'; seek.value = '0';
+        seek.setAttribute('aria-label', t('Video position', 'Video position'));
+        var duration = document.createElement('span'); duration.className = 'atlas-video-time'; duration.textContent = '0:00';
+        var mute = document.createElement('button'); mute.type = 'button'; mute.className = 'atlas-video-control-btn';
+        mute.title = t('Sessiz', 'Mute'); mute.setAttribute('aria-label', mute.title); mute.innerHTML = atlasIcon('volume', 17);
+        var volume = document.createElement('input'); volume.type = 'range'; volume.className = 'atlas-video-volume'; volume.min = '0'; volume.max = '1'; volume.step = '0.05'; volume.value = String(video.volume);
+        volume.setAttribute('aria-label', t('Volume', 'Volume'));
+        var rate = document.createElement('select'); rate.className = 'atlas-video-settings'; rate.title = t('Oynatma hızı', 'Playback speed'); rate.setAttribute('aria-label', rate.title);
+        [['0.75','0.75×'],['1','1×'],['1.25','1.25×'],['1.5','1.5×'],['2','2×']].forEach(function(entry) { var option=document.createElement('option'); option.value=entry[0]; option.textContent=entry[1]; rate.appendChild(option); });
+        rate.value = '1';
+        var fullscreen = document.createElement('button'); fullscreen.type = 'button'; fullscreen.className = 'atlas-video-control-btn';
+        fullscreen.title = t('Tam ekran', 'Fullscreen'); fullscreen.setAttribute('aria-label', fullscreen.title); fullscreen.innerHTML = atlasIcon('external', 16);
+        controls.append(play, current, seek, duration, mute, volume, rate, fullscreen);
+        stage.appendChild(controls);
+        var framePreview = document.createElement('div');
+        framePreview.className = 'atlas-frame-preview';
+        framePreview.setAttribute('aria-hidden', 'true');
+        var previewCanvas = document.createElement('canvas');
+        previewCanvas.width = 320; previewCanvas.height = 180;
+        var previewLabel = document.createElement('span');
+        framePreview.append(previewCanvas, previewLabel);
+        stage.appendChild(framePreview);
+        var previewVideo = document.createElement('video');
+        previewVideo.className = 'atlas-frame-preview-source';
+        previewVideo.muted = true; previewVideo.volume = 0; previewVideo.preload = 'none';
+        previewVideo.setAttribute('playsinline', '');
+        previewVideo.crossOrigin = 'anonymous';
+        document.body.appendChild(previewVideo);
+        var previewHls = null;
+        var previewSource = '';
+        var previewReady = false;
+        var previewTarget = 0;
+        var previewToken = 0;
+        var previewTimer = null;
+        var previewLastSeek = 0;
+        video._atlasFramePreview = { release: function() {
+          ++previewToken;
+          if (previewHls) { previewHls.destroy(); previewHls = null; }
+          previewReady = false; previewSource = '';
+          previewVideo.pause(); previewVideo.removeAttribute('src'); previewVideo.load();
+          hideFramePreview();
+        }};
+
+        function hideFramePreview() { framePreview.classList.remove('visible'); }
+        function drawFramePreview() {
+          if (!framePreview.classList.contains('visible') || previewVideo.readyState < 2) return;
+          try {
+            var context = previewCanvas.getContext('2d');
+            context.drawImage(previewVideo, 0, 0, previewCanvas.width, previewCanvas.height);
+          } catch (e) { hideFramePreview(); }
+        }
+        function seekFramePreview() {
+          if (!previewReady || !Number.isFinite(previewVideo.duration) || previewVideo.duration <= 0) return;
+          var target = Math.max(0, Math.min(previewTarget, Math.max(0, previewVideo.duration - 0.1)));
+          if (Math.abs(previewVideo.currentTime - target) < 0.35 && previewVideo.readyState >= 2) { drawFramePreview(); return; }
+          try { previewVideo.currentTime = target; } catch (e) {}
+        }
+        function prepareFramePreviewSource(source) {
+          if (!source || source === previewSource) return;
+          previewSource = source;
+          previewReady = false;
+          var token = ++previewToken;
+          if (previewHls) { previewHls.destroy(); previewHls = null; }
+          previewVideo.pause(); previewVideo.removeAttribute('src'); previewVideo.load();
+          previewVideo.onloadedmetadata = function() { if (token === previewToken) { previewReady = true; seekFramePreview(); } };
+          previewVideo.onseeked = function() { if (token === previewToken) drawFramePreview(); };
+          var isHls = video.dataset.atlasPreviewFormat === 'hls' || /\.m3u8(?:[?#]|$)/i.test(source);
+          if (isHls && window.Hls && Hls.isSupported()) {
+            previewHls = new Hls({ enableWorker: true, maxBufferLength: 2, maxMaxBufferLength: 3, backBufferLength: 0 });
+            previewHls.on(Hls.Events.MANIFEST_PARSED, function() { if (token === previewToken) { previewReady = true; seekFramePreview(); } });
+            previewHls.loadSource(source);
+            previewHls.attachMedia(previewVideo);
+          } else {
+            previewVideo.src = source;
+            previewVideo.load();
+          }
+        }
+        function showFramePreview(event) {
+          if (video.dataset.atlasLive === '1' || seek.disabled || !Number.isFinite(video.duration) || video.duration <= 0) { hideFramePreview(); return; }
+          var bounds = seek.getBoundingClientRect();
+          if (!bounds.width) return;
+          var ratio = Math.max(0, Math.min(1, (event.clientX - bounds.left) / bounds.width));
+          previewTarget = ratio * video.duration;
+          var stageBounds = stage.getBoundingClientRect();
+          framePreview.style.left = Math.max(92, Math.min(stageBounds.width - 92, event.clientX - stageBounds.left)) + 'px';
+          framePreview.style.bottom = (controls.offsetHeight + 12) + 'px';
+          previewLabel.textContent = atlasFormatPlayerTime(previewTarget);
+          framePreview.classList.add('visible');
+          var source = video.dataset.atlasPreviewSource || video.currentSrc || video.src;
+          if (!source) { hideFramePreview(); return; }
+          prepareFramePreviewSource(source);
+          var now = Date.now();
+          if (now - previewLastSeek < 120) {
+            window.clearTimeout(previewTimer);
+            previewTimer = window.setTimeout(seekFramePreview, 120);
+          } else {
+            previewLastSeek = now;
+            seekFramePreview();
+          }
+        }
+        seek.addEventListener('pointermove', showFramePreview);
+        seek.addEventListener('pointerleave', hideFramePreview);
+        stage.addEventListener('pointerleave', hideFramePreview);
+
+        function updatePlayButton() { play.innerHTML = atlasIcon(video.paused ? 'play' : 'pause', 18); }
+        function updateTime() {
+          current.textContent = atlasFormatPlayerTime(video.currentTime);
+          duration.textContent = atlasFormatPlayerTime(video.duration);
+          seek.value = Number.isFinite(video.duration) && video.duration > 0 ? String(Math.round(video.currentTime / video.duration * 1000)) : '0';
+          seek.disabled = !Number.isFinite(video.duration) || video.duration <= 0;
+        }
+        function updateVolume() {
+          mute.innerHTML = atlasIcon(video.muted || video.volume === 0 ? 'volumeOff' : 'volume', 17);
+          volume.value = String(video.muted ? 0 : video.volume);
+        }
+        play.addEventListener('click', function() { if (video.paused) video.play().catch(function() {}); else video.pause(); });
+        mute.addEventListener('click', function() { video.muted = !video.muted; updateVolume(); });
+        volume.addEventListener('input', function() { video.volume = Number(volume.value); video.muted = video.volume === 0; updateVolume(); });
+        seek.addEventListener('input', function() { if (Number.isFinite(video.duration)) video.currentTime = Number(seek.value) / 1000 * video.duration; });
+        rate.addEventListener('change', function() { video.playbackRate = Number(rate.value) || 1; });
+        fullscreen.addEventListener('click', function() {
+          var target = stage;
+          if (document.fullscreenElement) document.exitFullscreen().catch(function() {});
+          else if (target.requestFullscreen) target.requestFullscreen().catch(function() {});
+          else if (video.webkitEnterFullscreen) video.webkitEnterFullscreen();
+        });
+        video.addEventListener('play', updatePlayButton); video.addEventListener('pause', updatePlayButton);
+        video.addEventListener('timeupdate', updateTime); video.addEventListener('durationchange', updateTime); video.addEventListener('volumechange', updateVolume);
+        video.addEventListener('emptied', function() { if (video._atlasFramePreview) video._atlasFramePreview.release(); });
+        video.addEventListener('click', function() { if (video.paused) video.play().catch(function() {}); else video.pause(); });
+        stage.addEventListener('keydown', function(event) {
+          if (event.target && /INPUT|SELECT|BUTTON/.test(event.target.tagName)) return;
+          if (event.code === 'Space') { event.preventDefault(); if (video.paused) video.play().catch(function() {}); else video.pause(); }
+          else if (event.key === 'ArrowRight' && Number.isFinite(video.duration)) video.currentTime = Math.min(video.duration, video.currentTime + 10);
+          else if (event.key === 'ArrowLeft') video.currentTime = Math.max(0, video.currentTime - 10);
+          else if (event.key === 'ArrowUp') video.volume = Math.min(1, video.volume + 0.05);
+          else if (event.key === 'ArrowDown') video.volume = Math.max(0, video.volume - 0.05);
+        });
+        var idleTimer;
+        stage.addEventListener('pointermove', function() {
+          stage.classList.remove('atlas-controls-idle');
+          window.clearTimeout(idleTimer);
+          if (!video.paused) idleTimer = window.setTimeout(function() { stage.classList.add('atlas-controls-idle'); }, 2400);
+        });
+        updatePlayButton(); updateTime(); updateVolume();
+      });
+    }
+
+    function buildCatalogStreamURL(item, options) {
+      options = options || {};
+      var params = new URLSearchParams({
+        type: item.type || 'movie',
+        tmdb_id: String(item.tmdb_id || ''),
+        title: item.title || '',
+        original_title: item.original_title || '',
+        year: item.year || '',
+        season: String(options.season || 1),
+        episode: String(options.episode || 1),
+        provider: options.provider || item.selected_provider || 'auto',
+        audio: options.audio || 'auto',
+        quality: options.quality || 'auto'
+      });
+      if (isMultiUser && authToken) params.set('token', authToken);
+      return '/stream/resolve?' + params.toString();
+    }
+
+    function openAtlasCatalogPlayer(item, options) {
+      if (!item) return;
+      options = options || {};
+      var page = document.getElementById('atlasCatalogPlayerPage');
+      var video = document.getElementById('atlasCatalogPlayerVideo');
+      var status = document.getElementById('atlasCatalogPlayerStatus');
+      var requestId = ++atlasCatalogRequest;
+      var streamURL = buildCatalogStreamURL(item, options);
+      var episodeLabel = item.type === 'movie' ? '' : 'S' + String(options.season || 1).padStart(2, '0') + 'E' + String(options.episode || 1).padStart(2, '0');
+      document.getElementById('atlasCatalogPlayerTitle').textContent = item.title + (item.year ? ' (' + item.year + ')' : '');
+      document.getElementById('atlasCatalogPlayerSubtitle').textContent = episodeLabel ? t('Bölüm ', 'Episode ') + episodeLabel : t('Tarayıcı oynatıcısı', 'Browser player');
+      page.hidden = false;
+      document.body.style.overflow = 'hidden';
+      status.classList.remove('error');
+      status.textContent = t('Kaynak bulunuyor ve tarayıcı oynatıcısı hazırlanıyor…', 'Finding a source and preparing the browser player…');
+      atlasCatalogVlcURL = streamURL;
+      video.dataset.atlasPreviewSource = streamURL;
+      delete video.dataset.atlasPreviewFormat;
+      if (!video.dataset.atlasControls) atlasInstallCustomVideoControls();
+      document.querySelectorAll('video').forEach(function(other) { if (other !== video) other.pause(); });
+      if (atlasCatalogHls) { atlasCatalogHls.destroy(); atlasCatalogHls = null; }
+      video.pause(); video.removeAttribute('src'); video.load();
+      fetch(streamURL, { method: 'HEAD', headers: authHeaders() }).then(function(response) {
+        if (requestId !== atlasCatalogRequest) return;
+        if (!response.ok) throw new Error(t('Bu başlık için tarayıcıda oynatılabilir kaynak bulunamadı.', 'No playable browser source was found for this title.'));
+        var contentType = (response.headers.get('Content-Type') || '').toLowerCase();
+        video.dataset.atlasPreviewFormat = contentType.indexOf('mpegurl') !== -1 ? 'hls' : 'direct';
+        if (contentType.indexOf('mpegurl') !== -1) {
+          if (window.Hls && Hls.isSupported()) {
+            atlasCatalogHls = new Hls({ enableWorker: true });
+            atlasCatalogHls.loadSource(streamURL);
+            atlasCatalogHls.attachMedia(video);
+            atlasCatalogHls.on(Hls.Events.MANIFEST_PARSED, function() {
+              if (requestId !== atlasCatalogRequest) return;
+              status.textContent = t('Akış hazır. Oynatmak için başlat düğmesine basın.', 'Stream ready. Press play to start.');
+              video.play().catch(function() {});
+            });
+            atlasCatalogHls.on(Hls.Events.ERROR, function(event, data) {
+              if (requestId === atlasCatalogRequest && data && data.fatal) {
+                status.classList.add('error');
+                status.textContent = t('Bu kaynak tarayıcıda açılamadı (kodek, DRM veya sağlayıcı kısıtlaması). VLC seçeneğini deneyin.', 'This source cannot play in the browser (codec, DRM, or provider restriction). Try the VLC option.');
+              }
+            });
+          } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+            video.src = streamURL;
+            video.play().catch(function() {});
+          } else {
+            throw new Error(t('Bu tarayıcı HLS oynatmayı desteklemiyor. VLC seçeneğini deneyin.', 'This browser does not support HLS playback. Try the VLC option.'));
+          }
+        } else {
+          video.src = streamURL;
+          video.play().catch(function() {});
+        }
+      }).catch(function(error) {
+        if (requestId !== atlasCatalogRequest) return;
+        status.classList.add('error');
+        status.textContent = error.message || t('Tarayıcı oynatıcısı kaynağı açamadı.', 'The browser player could not open this source.');
+      });
+    }
+
+    let atlasCatalogVlcURL = '';
+
+    function atlasCatalogPlayerFullscreen() {
+      var stage = document.getElementById('atlasCatalogPlayerVideo').parentElement;
+      if (document.fullscreenElement) document.exitFullscreen().catch(function() {});
+      else if (stage && stage.requestFullscreen) stage.requestFullscreen().catch(function() {});
+    }
+
+    function atlasCatalogPlayerOpenVLC() {
+      if (atlasCatalogVlcURL) openInVLC(getReachableBaseOrigin() + atlasCatalogVlcURL, document.getElementById('atlasCatalogPlayerTitle').textContent);
+    }
+
+    function closeAtlasCatalogPlayer() {
+      ++atlasCatalogRequest;
+      if (atlasCatalogHls) { atlasCatalogHls.destroy(); atlasCatalogHls = null; }
+      var video = document.getElementById('atlasCatalogPlayerVideo');
+      video.pause(); video.removeAttribute('src'); video.load();
+      document.getElementById('atlasCatalogPlayerPage').hidden = true;
+      document.body.style.overflow = '';
+    }
+
+    function playMovieInBrowser(itemId) {
+      var item = libraryItems.find(function(candidate) { return candidate.id === itemId; });
+      if (item) openAtlasCatalogPlayer(item, { provider: item.selected_provider || 'auto' });
+    }
+
+    function playLibraryItemInBrowser(itemId) {
+      var item = libraryItems.find(function(candidate) { return candidate.id === itemId; });
+      if (!item) return;
+      if (item.type === 'movie') playMovieInBrowser(itemId);
+      else openSourceFinder(itemId);
+    }
+
+    function playModalCurrentInBrowser(providerOverride, audioOverride, qualityOverride) {
+      if (!activeModalItem) return;
+      var item = activeModalItem;
+      var season = parseInt(document.getElementById('modalSeason').value || '1', 10);
+      var episode = parseInt(document.getElementById('modalEpisode').value || '1', 10);
+      var provider = providerOverride || item.selected_provider || 'auto';
+      openAtlasCatalogPlayer(item, { provider: provider, audio: audioOverride || 'auto', quality: qualityOverride || 'auto', season: season, episode: episode });
+      closeSourceModal();
+    }
+
     function playMovieInVLC(itemId) {
       const it = libraryItems.find(x => x.id === itemId);
       if (!it) return;
@@ -6355,6 +6707,9 @@ const material3HTML = `<!DOCTYPE html>
       ytApi('stream?id=' + encodeURIComponent(video.id)).then(function(stream) {
         if (requestId !== ytStreamRequest) return;
         if (!stream.url) throw new Error(t('Bu video için oynatılabilir akış bulunamadı.', 'No playable stream was found for this video.'));
+        player.dataset.atlasPreviewSource = stream.url;
+        player.dataset.atlasPreviewFormat = stream.format || 'direct';
+        delete player.dataset.atlasLive;
         status.hidden = true;
         if (stream.format === 'hls' && window.Hls && Hls.isSupported()) {
           ytHlsPlayer = new Hls({ enableWorker: true });
@@ -6527,6 +6882,7 @@ const material3HTML = `<!DOCTYPE html>
         const vlcBtn = (it.type === 'movie')
           ? '<button class="m3-card-btn vlc m3-ripple-container" onclick="playMovieInVLC(\'' + escapeHtml(it.id) + '\')">' + atlasIcon('play', 16) + '<span>' + t("VLC'de Oynat", 'Play in VLC') + '</span></button>'
           : '<button class="m3-card-btn vlc m3-ripple-container" onclick="openSourceFinder(\'' + escapeHtml(it.id) + '\')">' + atlasIcon('play', 16) + '<span>' + t('Bölüm Seç & Oynat', 'Select Episode') + '</span></button>';
+        const browserBtn = '<button class="m3-card-btn primary m3-ripple-container" onclick="playLibraryItemInBrowser(' + JSON.stringify(it.id).replace(/"/g, '&quot;') + ')">' + atlasIcon('play', 16) + '<span>' + t('Tarayıcıda Oynat', 'Play in Browser') + '</span></button>';
 
         return '<div class="m3-media-card">' +
           '<div class="m3-poster-box">' +
@@ -6546,6 +6902,7 @@ const material3HTML = `<!DOCTYPE html>
               '</select>' +
             '</div>' +
             vlcBtn +
+            browserBtn +
             '<button class="m3-card-btn m3-ripple-container" onclick="openSourceFinder(\'' + escapeHtml(it.id) + '\')">' +
               '<svg class="m3-icon" style="width:16px;height:16px;" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>' +
               '<span>' + t('Kaynakları Bul', 'Find Sources') + '</span>' +
@@ -6586,7 +6943,7 @@ const material3HTML = `<!DOCTYPE html>
       const s = parseInt(document.getElementById('modalSeason').value || '1', 10);
       const e = parseInt(document.getElementById('modalEpisode').value || '1', 10);
       const listEl = document.getElementById('modalSourceList');
-      listEl.innerHTML = '<div class="m3-empty-state" style="gap:10px;">' + atlasSpinner(true) + '<div>' + t('Sağlayıcılar eşzamanlı taranıyor ve doğrulanıyor...', 'Scanning and verifying providers...') + '</div><div style="font-size:12px; color:var(--md-sys-color-on-surface-variant);">' + t("Beklemek istemiyorsanız üstteki VLC'de Aç butonunu kullanabilirsiniz.", 'Or tap Open in VLC above to start immediately.') + '</div></div>';
+      listEl.innerHTML = '<div class="m3-empty-state" style="gap:10px;">' + atlasSpinner(true) + '<div>' + t('Sağlayıcılar eşzamanlı taranıyor ve doğrulanıyor...', 'Scanning and verifying providers...') + '</div><div style="font-size:12px; color:var(--md-sys-color-on-surface-variant);">' + t("Beklemek istemiyorsanız üstteki Tarayıcıda Oynat veya VLC'de Aç seçeneğini kullanabilirsiniz.", 'Or use Play in Browser or Open in VLC above to start immediately.') + '</div></div>';
 
       try {
         const u = '/api/sources?type=' + encodeURIComponent(it.type) +
@@ -6666,6 +7023,7 @@ const material3HTML = `<!DOCTYPE html>
                       '<span class="m3-status-chip" style="font-size:10px; padding:2px 8px;">' + escapeHtml(v.quality) + ' • ' + escapeHtml(v.format) + '</span>' +
                     '</div>' +
                     '<div style="display:flex; align-items:center; gap:6px;">' +
+                      '<button class="m3-pill-btn primary m3-ripple-container" style="height:28px; padding:0 10px; font-size:11px;" onclick="playModalCurrentInBrowser(\'' + escapeHtml(grp.provider_id) + '\', \'' + escapeHtml(v.audio_type) + '\')">' + atlasIcon('play', 13) + '<span>' + t('Tarayıcıda Oynat', 'Browser') + '</span></button>' +
                       '<button class="m3-pill-btn vlc m3-ripple-container" style="height:28px; padding:0 10px; font-size:11px;" onclick="playModalCurrentInVLC(\'' + escapeHtml(grp.provider_id) + '\', \'' + escapeHtml(v.audio_type) + '\')">' + atlasIcon('play', 13) + '<span>' + t("VLC'de Aç", 'VLC') + '</span></button>' +
                       '<button class="m3-pill-btn m3-ripple-container" style="height:28px; padding:0 10px; font-size:11px;" onclick="copyWorkingStreamURL(\'' + escapeHtml(grp.provider_id) + '\', ' + s + ', ' + e + ', \'' + escapeHtml(v.audio_type) + '\')">' + atlasIcon('copy', 12) + '<span>' + t('Kopyala', 'Copy') + '</span></button>' +
                     '</div>' +
@@ -8030,6 +8388,9 @@ const material3HTML = `<!DOCTYPE html>
       const videoEl = document.getElementById('liveVideoEl');
       const streamUrl = '/live/stream?id=' + encodeURIComponent(channelId) + (sourceName ? '&source=' + encodeURIComponent(sourceName) : '');
       const fullStreamUrl = buildLiveStreamUrl(channelId, sourceName);
+      videoEl.dataset.atlasPreviewSource = streamUrl;
+      videoEl.dataset.atlasPreviewFormat = 'hls';
+      videoEl.dataset.atlasLive = '1';
 
       // Pause background mini-player audio so audio streams do not overlap
       var bgAudio = document.getElementById('mrAudioEl');
@@ -8728,7 +9089,13 @@ const material3HTML = `<!DOCTYPE html>
         var lbl = document.getElementById('mrVideoTitle');
         if (lbl) lbl.textContent = title || 'Video';
         if (st) st.classList.add('open');
-        if (v) { v.src = url; v.play().catch(function() {}); }
+        if (v) {
+          v.dataset.atlasPreviewSource = url;
+          v.dataset.atlasPreviewFormat = /\.m3u8(?:[?#]|$)/i.test(url) ? 'hls' : 'direct';
+          delete v.dataset.atlasLive;
+          v.src = url;
+          v.play().catch(function() {});
+        }
         if (st && st.scrollIntoView) st.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         return;
       }
@@ -9285,6 +9652,11 @@ const material3HTML = `<!DOCTYPE html>
         loadWebLocalMedia();
       }
     }
+
+    atlasInstallCustomVideoControls();
+    document.addEventListener('keydown', function(event) {
+      if (event.key === 'Escape' && !document.getElementById('atlasCatalogPlayerPage').hidden) closeAtlasCatalogPlayer();
+    });
 
     // Initial load sequence
     (async () => {
