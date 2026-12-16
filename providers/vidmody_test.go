@@ -9,6 +9,9 @@ import (
 )
 
 func TestVidmodyLive(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipping live provider test in -short mode")
+	}
 	p, ok := providers.GetByID("vidmody")
 	if !ok || p == nil {
 		t.Fatal("provider vidmody not found")

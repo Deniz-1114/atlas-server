@@ -9,6 +9,9 @@ import (
 )
 
 func TestYabanciDiziStreamResolution(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipping live provider test in -short mode")
+	}
 	p, ok := providers.GetByID("yabancidizi")
 	if !ok || p == nil {
 		t.Fatal("provider yabancidizi not found")

@@ -8,6 +8,9 @@ import (
 )
 
 func TestSeicodeLive(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipping live provider test in -short mode")
+	}
 	p := &SeicodeProvider{}
 	ctx, cancel := context.WithTimeout(context.Background(), 25*time.Second)
 	defer cancel()
@@ -45,6 +48,9 @@ func TestSeicodeLive(t *testing.T) {
 }
 
 func TestSonAnimeLive(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipping live provider test in -short mode")
+	}
 	p := &SonAnimeProvider{}
 	ctx, cancel := context.WithTimeout(context.Background(), 25*time.Second)
 	defer cancel()
@@ -86,6 +92,9 @@ func TestSonAnimeLive(t *testing.T) {
 }
 
 func TestAsyaAnimeleriLive(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipping live provider test in -short mode")
+	}
 	p := &AsyaAnimeleriProvider{}
 	ctx, cancel := context.WithTimeout(context.Background(), 25*time.Second)
 	defer cancel()

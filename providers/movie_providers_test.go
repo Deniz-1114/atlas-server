@@ -7,6 +7,9 @@ import (
 )
 
 func TestSetFilmIzleLive(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipping live provider test in -short mode")
+	}
 	p := &SetFilmIzleProvider{}
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
@@ -31,6 +34,9 @@ func TestSetFilmIzleLive(t *testing.T) {
 }
 
 func TestHDFilmIzleLive(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipping live provider test in -short mode")
+	}
 	p := &HDFilmIzleProvider{}
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
@@ -55,6 +61,9 @@ func TestHDFilmIzleLive(t *testing.T) {
 }
 
 func TestKultFilmlerLive(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipping live provider test in -short mode")
+	}
 	p := &KultFilmlerProvider{}
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
@@ -79,6 +88,9 @@ func TestKultFilmlerLive(t *testing.T) {
 }
 
 func TestLiderFilmIzleLive(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipping live provider test in -short mode")
+	}
 	p := &LiderFilmIzleProvider{}
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
@@ -104,6 +116,9 @@ func TestLiderFilmIzleLive(t *testing.T) {
 
 
 func TestWebteIzleLive(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipping live provider test in -short mode")
+	}
 	p := &WebteIzleProvider{}
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
@@ -128,6 +143,9 @@ func TestWebteIzleLive(t *testing.T) {
 }
 
 func TestYouTubeDiziFilmLive(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipping live provider test in -short mode")
+	}
 	p := &YouTubeDiziFilmProvider{}
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()

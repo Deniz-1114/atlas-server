@@ -7,6 +7,9 @@ import (
 )
 
 func TestAniziumLiveFull(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipping live provider test in -short mode")
+	}
 	p := &AniziumProvider{}
 	ctx, cancel := context.WithTimeout(context.Background(), 25*time.Second)
 	defer cancel()
