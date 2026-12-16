@@ -42,6 +42,9 @@ func TestYouTubeTabUsesDirectVideoPlayback(t *testing.T) {
 	if !strings.Contains(page, "ytApi('stream?id='") {
 		t.Fatal("YouTube player does not request a resolved direct stream")
 	}
+	if !strings.Contains(page, "Autoplay was blocked by the browser") || !strings.Contains(page, "player.onerror") {
+		t.Fatal("YouTube player should surface autoplay and media errors instead of swallowing them")
+	}
 }
 
 func TestValidYouTubeVideoID(t *testing.T) {

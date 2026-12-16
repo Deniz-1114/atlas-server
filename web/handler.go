@@ -5982,6 +5982,21 @@ const material3HTML = `<!DOCTYPE html>
       }).join('');
     }
 
+    function ytStartPlayback(player, status, requestId) {
+      var playPromise = player.play();
+      if (playPromise && typeof playPromise.catch === 'function') {
+        playPromise.catch(function(error) {
+          if (requestId !== ytStreamRequest) return;
+          status.hidden = false;
+          if (error && error.name === 'NotAllowedError') {
+            status.textContent = t('Tarayıcı otomatik oynatmayı engelledi. Başlatmak için video üzerindeki oynat düğmesine dokunun.', 'Autoplay was blocked by the browser. Press the play button on the video to start.');
+          } else {
+            status.textContent = t('Video başlatılamadı: ', 'Could not start video: ') + ((error && error.message) || 'unknown playback error');
+          }
+        });
+      }
+    }
+
     function ytPlay(index) {
       var video = ytItems[index];
       if (!video) return;
@@ -5992,6 +6007,16 @@ const material3HTML = `<!DOCTYPE html>
       player.pause();
       player.removeAttribute('src');
       player.load();
+      player.onerror = function() {
+        if (requestId !== ytStreamRequest) return;
+        var code = player.error ? player.error.code : 0;
+        var reason = code === 2 ? 'network error' : code === 3 ? 'decode error' : code === 4 ? 'unsupported media source' : 'media error';
+        status.hidden = false;
+        status.textContent = t('Akış oynatılamadı: ', 'Playback failed: ') + reason + (code ? ' (' + code + ')' : '');
+      };
+      player.onplaying = function() {
+        if (requestId === ytStreamRequest) status.hidden = true;
+      };
       status.hidden = false;
       status.textContent = t('YouTube akışı hazırlanıyor…', 'Resolving YouTube stream…');
       document.getElementById('ytPlayingTitle').textContent = video.title || 'YouTube';
@@ -6013,10 +6038,11 @@ const material3HTML = `<!DOCTYPE html>
               ytHlsPlayer = null;
             }
           });
-          ytHlsPlayer.on(Hls.Events.MANIFEST_PARSED, function() { player.play().catch(function() {}); });
+          ytHlsPlayer.on(Hls.Events.MANIFEST_PARSED, function() { ytStartPlayback(player, status, requestId); });
         } else if (stream.format !== 'hls' || player.canPlayType('application/vnd.apple.mpegurl')) {
           player.src = stream.url;
-          player.play().catch(function() {});
+          player.load();
+          ytStartPlayback(player, status, requestId);
         } else {
           status.hidden = false;
           status.textContent = t('Bu tarayıcı HLS akışını desteklemiyor.', 'This browser does not support HLS playback.');
