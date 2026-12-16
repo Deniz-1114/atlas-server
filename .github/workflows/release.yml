@@ -56,6 +56,8 @@ jobs:
 
       - name: Build Android library
         run: |
+          # gomobile bind requires golang.org/x/mobile in the module graph
+          go get -tool golang.org/x/mobile/cmd/gobind
           mkdir -p dist
           gomobile bind \
             -v \
