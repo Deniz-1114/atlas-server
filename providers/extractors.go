@@ -1526,7 +1526,7 @@ func parseYouTubePlayerResponse(body []byte, userAgent string) *StreamSource {
 	}
 }
 
-// YouTubeSearchResult represents a single result from Innertube search.
+// YouTubeSearchResult represents a single YouTube video search result.
 type YouTubeSearchResult struct {
 	VideoID     string
 	Title       string
@@ -1534,6 +1534,7 @@ type YouTubeSearchResult struct {
 	ChannelID   string
 	Duration    string
 	DurationSec int
+	Thumbnail   string
 }
 
 func parseDurationSeconds(s string) int {

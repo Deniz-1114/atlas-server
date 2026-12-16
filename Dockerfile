@@ -1,5 +1,5 @@
 # Multi-stage build for ultra-small, secure production image
-FROM golang:1.24-alpine AS builder
+FROM golang:1.26-alpine AS builder
 
 WORKDIR /app
 
@@ -19,7 +19,12 @@ FROM alpine:3.20
 
 WORKDIR /app
 
-RUN apk add --no-cache ca-certificates tzdata
+# yt-dlp is the YouTube search/stream extractor. Node.js is used by yt-dlp's
+# JavaScript challenge support. Build any Python extensions, then remove toolchain.
+RUN apk add --no-cache ca-certificates tzdata python3 py3-pip nodejs && \
+    apk add --no-cache --virtual .yt-dlp-build-deps build-base python3-dev musl-dev && \
+    python3 -m pip install --break-system-packages --no-cache-dir yt-dlp && \
+    apk del .yt-dlp-build-deps
 
 COPY --from=builder /app/anthology-dav /app/anthology-dav
 
