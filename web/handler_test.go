@@ -102,6 +102,8 @@ func TestUIHasSharedCustomVideoPlayerAndBrowserPlayback(t *testing.T) {
 		`className = 'atlas-frame-preview'`, `video.dataset.atlasLive === '1'`,
 		`video.dataset.atlasPreviewSource || video.currentSrc || video.src`, `previewVideo.currentTime = target`,
 		`videoEl.dataset.atlasLive = '1'`,
+		`fullscreen: 'M7 14H5v5h5v-2H7v-3`, `atlas-custom-video-stage:fullscreen > video`,
+		`object-fit:contain !important`, `fullscreen.innerHTML = atlasIcon(isFullscreen ? 'fullscreenExit' : 'fullscreen', 18)`,
 	} {
 		if !strings.Contains(material3HTML, want) {
 			t.Errorf("main UI is missing browser-player feature %q", want)
