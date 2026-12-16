@@ -108,20 +108,21 @@ func (h *Handler) handleYouTubeAPI(w http.ResponseWriter, r *http.Request, path 
 		ctx, cancel := context.WithTimeout(r.Context(), 22*time.Second)
 		defer cancel()
 		resolved, resolveErr := providers.ResolveYouTubeDLP(ctx, videoID)
-		if resolveErr != nil {
-			status := http.StatusBadGateway
-			if errors.Is(resolveErr, providers.ErrYouTubeDLPNotInstalled) {
-				status = http.StatusServiceUnavailable
-			}
-			fail(status, fmt.Errorf("could not resolve a playable YouTube stream; the video may be private, restricted, or unavailable"))
+		var source *providers.StreamSource
+		if resolveErr == nil && resolved != nil && len(resolved.Sources) > 0 {
+			best := resolved.Sources[0]
+			source = &best
+		}
+		// Keep playback available in local/dev installs and as a safety net when
+		// yt-dlp cannot resolve a video. yt-dlp remains the primary extractor.
+		if source == nil {
+			source = providers.ExtractYouTubeInnertube(ctx, videoID)
+		}
+		if source == nil {
+			fail(http.StatusBadGateway, fmt.Errorf("could not resolve a playable YouTube stream; the video may be private, restricted, or unavailable"))
 			return
 		}
-		if len(resolved.Sources) == 0 {
-			fail(http.StatusBadGateway, fmt.Errorf("yt-dlp found no playable stream for this video"))
-			return
-		}
-		source := resolved.Sources[0]
-		playerURL, e := youtubeProxyURL(source)
+		playerURL, e := youtubeProxyURL(*source)
 		if e != nil {
 			fail(http.StatusBadGateway, e)
 			return
@@ -133,13 +134,10 @@ func (h *Handler) handleYouTubeAPI(w http.ResponseWriter, r *http.Request, path 
 		ctx, cancel := context.WithTimeout(r.Context(), 18*time.Second)
 		defer cancel()
 		results, searchErr := providers.SearchYouTubeDLP(ctx, q, 12)
-		if searchErr != nil {
-			status := http.StatusBadGateway
-			if errors.Is(searchErr, providers.ErrYouTubeDLPNotInstalled) {
-				status = http.StatusServiceUnavailable
-			}
-			fail(status, fmt.Errorf("YouTube search is temporarily unavailable"))
-			return
+		if searchErr != nil || len(results) == 0 {
+			// Innertube is a fallback for hosts that do not have yt-dlp installed,
+			// and for transient yt-dlp/search failures.
+			results = providers.SearchYouTubeInnertube(ctx, q)
 		}
 		videos := make([]youtube.Video, 0, len(results))
 		for _, v := range results {

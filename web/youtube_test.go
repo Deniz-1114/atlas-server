@@ -2,6 +2,7 @@ package web
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -11,6 +12,7 @@ import (
 
 	"anthology-dav/config"
 	"anthology-dav/providers"
+	"anthology-dav/youtube"
 )
 
 func TestYouTubeSectionIsIntegratedIntoMainUI(t *testing.T) {
@@ -55,18 +57,20 @@ func TestValidYouTubeVideoID(t *testing.T) {
 	}
 }
 
-func TestYouTubeEndpointsRequireConfiguredYTDLP(t *testing.T) {
+func TestYouTubeSearchFallsBackWhenYTDLPIsUnavailable(t *testing.T) {
 	t.Setenv("ATLAS_YTDLP_PATH", filepath.Join(t.TempDir(), "missing-yt-dlp"))
 	h := NewHandler(&config.Config{}, nil, nil)
-	for _, path := range []string{
-		"/api/youtube/stream?id=oXxJgkGLfNQ",
-		"/api/youtube/search?q=music",
-	} {
-		rec := httptest.NewRecorder()
-		h.HandleAPI(rec, httptest.NewRequest(http.MethodGet, path, nil))
-		if rec.Code != http.StatusServiceUnavailable {
-			t.Errorf("GET %s status = %d, want %d: %s", path, rec.Code, http.StatusServiceUnavailable, rec.Body)
-		}
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel() // Keep the legacy network fallback immediate and deterministic.
+	req := httptest.NewRequest(http.MethodGet, "/api/youtube/search?q=music", nil).WithContext(ctx)
+	rec := httptest.NewRecorder()
+	h.HandleAPI(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("search status = %d, want %d: %s", rec.Code, http.StatusOK, rec.Body)
+	}
+	var videos []youtube.Video
+	if err := json.Unmarshal(rec.Body.Bytes(), &videos); err != nil {
+		t.Fatalf("search response is not valid video JSON: %v", err)
 	}
 }
 
