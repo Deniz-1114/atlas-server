@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -104,10 +105,30 @@ func TestUIHasSharedCustomVideoPlayerAndBrowserPlayback(t *testing.T) {
 		`videoEl.dataset.atlasLive = '1'`,
 		`fullscreen: 'M7 14H5v5h5v-2H7v-3`, `atlas-custom-video-stage:fullscreen > video`,
 		`object-fit:contain !important`, `fullscreen.innerHTML = atlasIcon(isFullscreen ? 'fullscreenExit' : 'fullscreen', 18)`,
+		`function atlasVisibleVideoForSpace()`, `event.code !== 'Space' && event.key !== ' '`,
+		`video.play().catch(function() {})`,
 	} {
 		if !strings.Contains(material3HTML, want) {
 			t.Errorf("main UI is missing browser-player feature %q", want)
 		}
+	}
+}
+
+func TestAppendPlaylistAuthToken(t *testing.T) {
+	const token = "session token+with/special?chars"
+	got := appendPlaylistAuthToken("https://media.example/stream/resolve?type=movie&tmdb_id=42", token)
+	parsed, err := url.Parse(got)
+	if err != nil {
+		t.Fatalf("appendPlaylistAuthToken returned invalid URL %q: %v", got, err)
+	}
+	if parsed.Query().Get("type") != "movie" || parsed.Query().Get("tmdb_id") != "42" {
+		t.Fatalf("existing playlist URL query was not preserved: %q", got)
+	}
+	if parsed.Query().Get("token") != token {
+		t.Fatalf("auth token was not preserved in playlist URL: got %q", parsed.Query().Get("token"))
+	}
+	if unchanged := appendPlaylistAuthToken("/playlist.m3u?id=movie-1", " "); unchanged != "/playlist.m3u?id=movie-1" {
+		t.Fatalf("empty token should leave the URL unchanged, got %q", unchanged)
 	}
 }
 
@@ -226,6 +247,21 @@ func TestMultiUserModeWebDAVAuthAndIsolation(t *testing.T) {
 	}
 	if strings.Contains(vlcContent, "Bob Anime Adventure") {
 		t.Fatalf("Bob's media leaked into Alice's M3U playlist!")
+	}
+
+	session, err := db.CreateSession(userAlice.ID)
+	if err != nil {
+		t.Fatalf("Create Alice's playlist session: %v", err)
+	}
+	tokenURL := "/playlist.m3u?id=" + url.QueryEscape("movie:101") + "&token=" + url.QueryEscape(session.Token)
+	reqVlcToken := httptest.NewRequest("GET", tokenURL, nil)
+	wVlcToken := httptest.NewRecorder()
+	mux.ServeHTTP(wVlcToken, reqVlcToken)
+	if wVlcToken.Code != http.StatusOK {
+		t.Fatalf("Expected 200 OK for tokenized VLC playlist, got %d: %s", wVlcToken.Code, wVlcToken.Body.String())
+	}
+	if got := strings.Count(wVlcToken.Body.String(), "token="+url.QueryEscape(session.Token)); got < 2 {
+		t.Fatalf("Expected M3U child stream and subtitle URLs to retain Alice's session token at least twice, got %d: %s", got, wVlcToken.Body.String())
 	}
 }
 
