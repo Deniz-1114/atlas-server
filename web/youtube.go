@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
 	"net/url"
 	"path/filepath"
@@ -108,26 +109,37 @@ func (h *Handler) handleYouTubeAPI(w http.ResponseWriter, r *http.Request, path 
 		ctx, cancel := context.WithTimeout(r.Context(), 22*time.Second)
 		defer cancel()
 		resolved, resolveErr := providers.ResolveYouTubeDLP(ctx, videoID)
-		var source *providers.StreamSource
-		if resolveErr == nil && resolved != nil && len(resolved.Sources) > 0 {
-			best := resolved.Sources[0]
-			source = &best
+		if resolveErr != nil && !errors.Is(resolveErr, providers.ErrYouTubeDLPNotInstalled) {
+			log.Printf("YouTube stream: yt-dlp failed for %s: %v", videoID, resolveErr)
+		}
+		// Try every yt-dlp candidate (best quality first) before falling back;
+		// a single unsupported manifest URL should not fail the whole request.
+		var ytDLPProxyErr error
+		if resolveErr == nil && resolved != nil {
+			for _, source := range resolved.Sources {
+				playerURL, proxyErr := youtubeProxyURL(source)
+				if proxyErr != nil {
+					ytDLPProxyErr = proxyErr
+					continue
+				}
+				writeJSON(map[string]any{"url": playerURL, "format": source.Format, "quality": source.Quality})
+				return
+			}
+		}
+		if ytDLPProxyErr != nil {
+			log.Printf("YouTube stream: yt-dlp returned no proxyable URL for %s: %v", videoID, ytDLPProxyErr)
 		}
 		// Keep playback available in local/dev installs and as a safety net when
 		// yt-dlp cannot resolve a video. yt-dlp remains the primary extractor.
-		if source == nil {
-			source = providers.ExtractYouTubeInnertube(ctx, videoID)
+		if source := providers.ExtractYouTubeInnertube(ctx, videoID); source != nil {
+			playerURL, proxyErr := youtubeProxyURL(*source)
+			if proxyErr == nil {
+				writeJSON(map[string]any{"url": playerURL, "format": source.Format, "quality": source.Quality})
+				return
+			}
+			log.Printf("YouTube stream: Innertube returned an unusable URL for %s: %v", videoID, proxyErr)
 		}
-		if source == nil {
-			fail(http.StatusBadGateway, fmt.Errorf("could not resolve a playable YouTube stream; the video may be private, restricted, or unavailable"))
-			return
-		}
-		playerURL, e := youtubeProxyURL(*source)
-		if e != nil {
-			fail(http.StatusBadGateway, e)
-			return
-		}
-		writeJSON(map[string]any{"url": playerURL, "format": source.Format, "quality": source.Quality})
+		fail(http.StatusBadGateway, fmt.Errorf("could not resolve a playable stream from yt-dlp or the fallback extractor; the video may be restricted or unavailable"))
 	case path == "/youtube/search" && r.Method == http.MethodGet:
 		q := strings.TrimSpace(r.URL.Query().Get("q"))
 		if q == "" || len(q) > 160 { writeJSON([]youtube.Video{}); return }

@@ -170,6 +170,14 @@ func runYouTubeDLP(ctx context.Context, target string, flatPlaylist bool) ([]byt
 		if ctx.Err() != nil {
 			return nil, fmt.Errorf("yt-dlp timed out while resolving YouTube")
 		}
+		detail := strings.TrimSpace(stderr.String())
+		if detail != "" {
+			detail = strings.ReplaceAll(detail, "\n", " ")
+			if len(detail) > 300 {
+				detail = detail[:300]
+			}
+			return nil, fmt.Errorf("yt-dlp could not resolve this YouTube request: %s", detail)
+		}
 		return nil, fmt.Errorf("yt-dlp could not resolve this YouTube request")
 	}
 	return stdout.Bytes(), nil
