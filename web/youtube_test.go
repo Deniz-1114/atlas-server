@@ -39,7 +39,10 @@ func TestYouTubeTabUsesDirectVideoPlayback(t *testing.T) {
 	if !strings.Contains(page, `id="ytPlayerVideo"`) || strings.Contains(page, `id="ytPlayerFrame"`) || strings.Contains(page, "youtube-nocookie.com/embed/") {
 		t.Fatal("YouTube player should use a direct HTML video element, not an embed iframe")
 	}
-	for _, want := range []string{"atlas-yt-thumb-wrap", "atlas-yt-watch-overlay", "atlas-yt-channel-avatar", "#ytViewFilters .m3-filter-chip.active", "atlas-yt-watch-layout", "id=\"ytUpNext\"", "ytFollowCurrentChannel"} {
+	if !strings.Contains(page, `id="ytWatchPage"`) || strings.Contains(page, "ytPlayerModal") || strings.Contains(page, "ytOpenOriginal") {
+		t.Fatal("YouTube playback should be an in-page watch view without a modal or external YouTube link")
+	}
+	for _, want := range []string{"atlas-yt-thumb-wrap", "atlas-yt-watch-overlay", "atlas-yt-channel-avatar", "atlas-yt-channel-image", "#ytViewFilters .m3-filter-chip.active", "atlas-yt-watch-layout", "id=\"ytUpNext\"", "ytFollowCurrentChannel", "ytChannelPage", "ytChannelDateFilters", "ytChannelSearch", "ytOpenChannelFromVideo", "ytPublishedTimestamp", "function ytInitial(name)"} {
 		if !strings.Contains(page, want) { t.Errorf("YouTube page is missing its refreshed discovery UI element %q", want) }
 	}
 	if !strings.Contains(page, "ytApi('stream?id='") {
@@ -64,6 +67,31 @@ func TestValidYouTubeVideoID(t *testing.T) {
 			t.Errorf("expected %q to be rejected", id)
 		}
 	}
+}
+
+func TestSafeYouTubeChannelThumbnail(t *testing.T) {
+	for _, raw := range []string{
+		"https://yt3.googleusercontent.com/ytc/avatar=s88",
+		"https://yt3.ggpht.com/ytc/avatar=s88",
+	} {
+		if got := safeYouTubeChannelThumbnail(raw); got != raw { t.Errorf("expected allowed channel avatar %q, got %q", raw, got) }
+	}
+	for _, raw := range []string{
+		"http://yt3.googleusercontent.com/avatar",
+		"https://example.com/avatar",
+		"https://yt3.googleusercontent.com.attacker.example/avatar",
+		"https://user@yt3.googleusercontent.com/avatar",
+	} {
+		if got := safeYouTubeChannelThumbnail(raw); got != "" { t.Errorf("unsafe channel avatar %q was accepted as %q", raw, got) }
+	}
+}
+
+func TestYouTubeChannelAPIRejectsInvalidChannelID(t *testing.T) {
+	h := NewHandler(&config.Config{LibraryPath: filepath.Join(t.TempDir(), "library.json")}, nil, nil)
+	req := httptest.NewRequest(http.MethodGet, "/api/youtube/channel?id=not-a-channel", nil)
+	rec := httptest.NewRecorder()
+	h.HandleAPI(rec, req)
+	if rec.Code != http.StatusBadRequest { t.Fatalf("invalid channel status = %d, want %d", rec.Code, http.StatusBadRequest) }
 }
 
 func TestYouTubeSearchFallsBackWhenYTDLPIsUnavailable(t *testing.T) {
@@ -125,14 +153,15 @@ func TestYouTubeProfilesAndLibraryAPI(t *testing.T) {
 
 	added := call(http.MethodPost, "/api/youtube/subscriptions", map[string]string{
 		"profile_id": "default", "channel_id": "UC0123456789012345678901", "channel_name": "Example",
+		"channel_thumbnail": "https://yt3.googleusercontent.com/channel-avatar=s88-c-k-c0x00ffffff-no-rj",
 	})
 	if added.Code != http.StatusOK { t.Fatalf("follow status = %d: %s", added.Code, added.Body) }
 
 	got := call(http.MethodGet, "/api/youtube/library?profile=default&kind=subscriptions", nil)
 	if got.Code != http.StatusOK { t.Fatalf("library status = %d: %s", got.Code, got.Body) }
-	var channels []struct { ID string `json:"id"`; Name string `json:"name"` }
+	var channels []struct { ID string `json:"id"`; Name string `json:"name"`; Thumbnail string `json:"thumbnail"` }
 	if err := json.Unmarshal(got.Body.Bytes(), &channels); err != nil { t.Fatal(err) }
-	if len(channels) != 1 || channels[0].Name != "Example" { t.Fatalf("unexpected subscriptions: %#v", channels) }
+	if len(channels) != 1 || channels[0].Name != "Example" || channels[0].Thumbnail == "" { t.Fatalf("unexpected persisted subscription/avatar: %#v", channels) }
 
 	video := youtube.Video{ID: "abcdefghijk", Title: "Saved video", Channel: "Example", ChannelID: "UC0123456789012345678901"}
 	for _, endpoint := range []string{"history", "watch-later"} {

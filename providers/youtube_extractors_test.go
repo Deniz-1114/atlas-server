@@ -47,6 +47,33 @@ func TestParseYouTubeClientPlayerResponseRejectsWrongVideoAndSplitTracks(t *test
 	}
 }
 
+func TestParseYouTubePublishedText(t *testing.T) {
+	for _, text := range []string{"2 days ago", "2 gün önce", "1 month ago", "1 yıl önce"} {
+		if got := parseYouTubePublishedText(text); got.IsZero() { t.Errorf("could not parse relative upload time %q", text) }
+	}
+}
+
+func TestExtractYouTubeChannelThumbnail(t *testing.T) {
+	renderer := map[string]any{
+		"channelThumbnailSupportedRenderers": map[string]any{
+			"channelThumbnailWithLinkRenderer": map[string]any{
+				"thumbnail": map[string]any{
+					"thumbnails": []any{
+						map[string]any{"url": "https://yt3.googleusercontent.com/avatar=s32"},
+						map[string]any{"url": "https://yt3.googleusercontent.com/avatar=s88"},
+					},
+				},
+			},
+		},
+	}
+	if got := extractYouTubeChannelThumbnail(renderer); got != "https://yt3.googleusercontent.com/avatar=s88" {
+		t.Fatalf("channel thumbnail = %q", got)
+	}
+	if got := extractYouTubeChannelThumbnail(map[string]any{}); got != "" {
+		t.Fatalf("missing channel avatar = %q", got)
+	}
+}
+
 func TestTubeHausStreamClientOrder(t *testing.T) {
 	want := []string{"VISIONOS", "IOS_PRODUCER"}
 	if len(tubeHausPlayerClients) != len(want) {

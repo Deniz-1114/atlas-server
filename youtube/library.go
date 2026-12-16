@@ -24,17 +24,20 @@ var (
 type Video struct {
 	ID          string    `json:"id"`
 	Title       string    `json:"title"`
-	Channel     string    `json:"channel,omitempty"`
-	ChannelID   string    `json:"channel_id,omitempty"`
-	Thumbnail   string    `json:"thumbnail,omitempty"`
+	Channel          string    `json:"channel,omitempty"`
+	ChannelID        string    `json:"channel_id,omitempty"`
+	ChannelThumbnail string    `json:"channel_thumbnail,omitempty"`
+	Thumbnail        string    `json:"thumbnail,omitempty"`
 	Duration    string    `json:"duration,omitempty"`
-	PublishedAt time.Time `json:"published_at,omitempty"`
-	WatchedAt   time.Time `json:"watched_at,omitempty"`
+	PublishedAt   time.Time `json:"published_at,omitempty"`
+	PublishedText string    `json:"published_text,omitempty"`
+	WatchedAt     time.Time `json:"watched_at,omitempty"`
 }
 
 type Channel struct {
-	ID   string `json:"id"`
-	Name string `json:"name"`
+	ID        string `json:"id"`
+	Name      string `json:"name"`
+	Thumbnail string `json:"thumbnail,omitempty"`
 }
 
 type Profile struct {
@@ -207,22 +210,26 @@ func (s *Store) updateProfile(user, profileID string, update func(*Profile) erro
 	return ErrNotFound
 }
 
-func (s *Store) Follow(user, profileID, channelID, channelName string) error {
+func (s *Store) Follow(user, profileID, channelID, channelName, thumbnail string) error {
 	channelID, channelName = strings.TrimSpace(channelID), strings.TrimSpace(channelName)
-	if channelID == "" || len(channelID) > 128 || channelName == "" || len(channelName) > 120 {
+	thumbnail = strings.TrimSpace(thumbnail)
+	if channelID == "" || len(channelID) > 128 || channelName == "" || len(channelName) > 120 || len(thumbnail) > 2048 {
 		return ErrInvalid
 	}
 	return s.updateProfile(user, profileID, func(p *Profile) error {
 		for i := range p.Subscriptions {
 			if p.Subscriptions[i].ID == channelID {
 				p.Subscriptions[i].Name = channelName
+				if thumbnail != "" {
+					p.Subscriptions[i].Thumbnail = thumbnail
+				}
 				return nil
 			}
 		}
 		if len(p.Subscriptions) >= 500 {
 			return ErrInvalid
 		}
-		p.Subscriptions = append(p.Subscriptions, Channel{ID: channelID, Name: channelName})
+		p.Subscriptions = append(p.Subscriptions, Channel{ID: channelID, Name: channelName, Thumbnail: thumbnail})
 		sort.Slice(p.Subscriptions, func(i, j int) bool { return strings.ToLower(p.Subscriptions[i].Name) < strings.ToLower(p.Subscriptions[j].Name) })
 		return nil
 	})
