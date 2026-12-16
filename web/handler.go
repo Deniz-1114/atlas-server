@@ -70,10 +70,6 @@ func (h *Handler) getLiveManager() *live.Manager {
 
 // ServeHTTP handles root "/" requests, static embedded assets or routes to APIs.
 func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	if r.URL.Path == "/youtube" || r.URL.Path == "/youtube/" {
-		h.serveYouTubePage(w, r)
-		return
-	}
 	if r.URL.Path == "/" {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Header().Set("Cache-Control", "no-store, no-cache, must-revalidate")
@@ -4004,6 +4000,25 @@ const material3HTML = `<!DOCTYPE html>
       flex-wrap: wrap;
       margin-bottom: 14px;
     }
+
+    /* YouTube tab — uses Atlas Material 3 colors and surfaces */
+    .atlas-yt-header-actions { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+    .atlas-yt-profile-select { min-width:150px; max-width:230px; }
+    .atlas-yt-search { margin: 14px 0 22px; max-width:none; }
+    .atlas-yt-toolbar { display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap; margin-bottom:18px; }
+    .atlas-yt-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:20px; }
+    .atlas-yt-card { min-width:0; overflow:hidden; border:1px solid var(--md-sys-color-outline-variant); border-radius:var(--md-sys-shape-corner-large); background:var(--md-sys-color-surface-container-low); box-shadow:var(--md-sys-elevation-1); transition:transform 180ms ease,box-shadow 180ms ease,border-color 180ms ease; }
+    .atlas-yt-card:hover { transform:translateY(-3px); box-shadow:var(--md-sys-elevation-3); border-color:var(--md-sys-color-outline); }
+    .atlas-yt-thumb { display:block; width:100%; aspect-ratio:16/9; object-fit:cover; background:var(--md-sys-color-surface-container-highest); cursor:pointer; }
+    .atlas-yt-card-body { padding:13px 15px 15px; }
+    .atlas-yt-card-title { font-size:14px; font-weight:650; line-height:1.4; color:var(--md-sys-color-on-surface); margin:0 0 5px; cursor:pointer; }
+    .atlas-yt-card-meta { font-size:12px; color:var(--md-sys-color-on-surface-variant); overflow-wrap:anywhere; }
+    .atlas-yt-actions { display:flex; gap:7px; flex-wrap:wrap; margin-top:12px; }
+    .atlas-yt-actions .m3-pill-btn { height:34px; padding:0 12px; font-size:11.5px; }
+    .atlas-yt-channel-card { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:16px 18px; border:1px solid var(--md-sys-color-outline-variant); border-radius:var(--md-sys-shape-corner-large); background:var(--md-sys-color-surface-container); }
+    .atlas-yt-player-frame { display:block; width:100%; aspect-ratio:16/9; border:0; background:#000; border-radius:0 0 var(--md-sys-shape-corner-extra-large) var(--md-sys-shape-corner-extra-large); }
+    #ytEmpty[hidden] { display:none !important; }
+    @media(max-width:600px) { .atlas-yt-grid { grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:12px; } .atlas-yt-profile-select { min-width:120px; } .atlas-yt-card-body { padding:10px; } }
   </style>
   <script>
     (function() {
@@ -4035,7 +4050,7 @@ const material3HTML = `<!DOCTYPE html>
           <span class="m3-rail-label" data-tr="Keşfet" data-en="Discover">Keşfet</span>
         </button>
 
-        <button class="m3-rail-item" onclick="window.location.href='/youtube'" id="railTabYouTube" title="YouTube Profiles">
+        <button class="m3-rail-item" onclick="switchTab('youtube')" id="railTabYouTube" title="YouTube">
           <div class="m3-rail-indicator m3-ripple-container"><svg class="m3-icon" viewBox="0 0 24 24"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31 31 0 0 0 0 12a31 31 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31 31 0 0 0 24 12a31 31 0 0 0-.5-5.8zM9.6 15.6V8.4l6.2 3.6-6.2 3.6z"/></svg></div>
           <span class="m3-rail-label">YouTube</span>
         </button>
@@ -4603,8 +4618,81 @@ const material3HTML = `<!DOCTYPE html>
           </div>
           <div id="providersGrid" class="m3-providers-grid"></div>
         </section>
+
+        <!-- TAB 6: YOUTUBE -->
+        <section id="tab-youtube" class="m3-tab-pane">
+          <div class="m3-section-header">
+            <div>
+              <h2 class="m3-section-title" data-tr="YouTube" data-en="YouTube">YouTube</h2>
+              <span class="m3-section-subtitle" data-tr="Atlas profilleri · Google hesabı veya çerez gerekmez" data-en="Atlas profiles · no Google login or cookies">Atlas profilleri · Google hesabı veya çerez gerekmez</span>
+            </div>
+            <div class="atlas-yt-header-actions">
+              <select id="ytProfileSelect" class="m3-text-field-input atlas-yt-profile-select" aria-label="YouTube profile" onchange="ytChangeProfile()"></select>
+              <button class="m3-pill-btn primary m3-ripple-container" onclick="ytAddProfile()"><span>＋</span><span data-tr="Profil ekle" data-en="Add profile">Profil ekle</span></button>
+            </div>
+          </div>
+
+          <div class="m3-banner-card" style="margin-bottom:18px;">
+            <div class="m3-banner-header">
+              <div>
+                <div class="m3-banner-title"><svg class="atlas-ico atlas-ico-md" style="color:var(--md-sys-color-primary);" viewBox="0 0 24 24"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31 31 0 0 0 0 12a31 31 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31 31 0 0 0 24 12a31 31 0 0 0-.5-5.8zM9.6 15.6V8.4l6.2 3.6-6.2 3.6z"/></svg><span data-tr="Kişisel YouTube kütüphanen" data-en="Your personal YouTube library">Kişisel YouTube kütüphanen</span></div>
+                <div class="m3-banner-desc" data-tr="Abonelikleri profillerinde tut, geçmişini ve Daha Sonra İzle listesini Atlas'ta sakla. Bu, Google hesabındaki verileri eşitlemez; öneriler yerel etkinliğine göre hazırlanır." data-en="Keep channel follows, history, and Watch Later in Atlas profiles. This does not sync Google account data; recommendations are generated locally from your activity.">Abonelikleri profillerinde tut, geçmişini ve Daha Sonra İzle listesini Atlas'ta sakla. Bu, Google hesabındaki verileri eşitlemez; öneriler yerel etkinliğine göre hazırlanır.</div>
+              </div>
+            </div>
+          </div>
+
+          <form id="ytSearchForm" class="m3-search-anchor atlas-yt-search" onsubmit="ytSearch(event)">
+            <div class="m3-search-bar">
+              <svg class="m3-icon" style="color:var(--md-sys-color-on-surface-variant);" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+              <input type="search" id="ytSearchInput" class="m3-search-input" placeholder="Search YouTube videos…" data-placeholder-tr="YouTube'da video ara…" data-placeholder-en="Search YouTube videos…" aria-label="Search YouTube">
+              <button type="submit" class="m3-icon-btn" aria-label="Search"><svg class="m3-icon" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg></button>
+            </div>
+          </form>
+
+          <div class="atlas-yt-toolbar">
+            <div class="m3-chips-row" id="ytViewFilters" style="margin:0;">
+              <button class="m3-filter-chip active m3-ripple-container" data-yt-view="home" onclick="ytSetView('home',this)" data-tr="Ana sayfa" data-en="Home">Ana sayfa</button>
+              <button class="m3-filter-chip m3-ripple-container" data-yt-view="subscriptions" onclick="ytSetView('subscriptions',this)" data-tr="Abonelikler" data-en="Subscriptions">Abonelikler</button>
+              <button class="m3-filter-chip m3-ripple-container" data-yt-view="recommendations" onclick="ytSetView('recommendations',this)" data-tr="Sana özel" data-en="For you">Sana özel</button>
+              <button class="m3-filter-chip m3-ripple-container" data-yt-view="watch-later" onclick="ytSetView('watch-later',this)" data-tr="Daha sonra izle" data-en="Watch later">Daha sonra izle</button>
+              <button class="m3-filter-chip m3-ripple-container" data-yt-view="history" onclick="ytSetView('history',this)" data-tr="Geçmiş" data-en="History">Geçmiş</button>
+            </div>
+          </div>
+
+          <div id="ytFollowBox" class="m3-banner-card" hidden style="margin-bottom:18px;">
+            <div class="m3-banner-header" style="align-items:flex-start;">
+              <div style="flex:1;min-width:0;">
+                <div class="m3-banner-title" data-tr="Kanal takip et" data-en="Follow a channel">Kanal takip et</div>
+                <div class="m3-banner-desc" data-tr="Arama sonuçlarındaki Takip et düğmesini kullan veya kanal kimliğini (UC… biçiminde) gir." data-en="Use Follow on a search result, or enter a channel ID (starts with UC).">Arama sonuçlarındaki Takip et düğmesini kullan veya kanal kimliğini (UC… biçiminde) gir.</div>
+                <div class="atlas-yt-header-actions" style="margin-top:12px;">
+                  <input type="text" id="ytChannelId" class="m3-text-field-input" placeholder="UC…" aria-label="YouTube channel ID" style="flex:1;min-width:150px;">
+                  <input type="text" id="ytChannelName" class="m3-text-field-input" placeholder="Channel name" aria-label="Channel name" style="flex:1;min-width:130px;">
+                  <button class="m3-pill-btn primary" onclick="ytFollowChannel()" type="button" data-tr="Takip et" data-en="Follow">Takip et</button>
+                </div>
+                <div class="m3-section-subtitle" style="margin-top:7px;" data-tr="Yalnızca herkese açık kanal yüklemeleri kullanılır; Google hesabındaki abonelikler içe aktarılmaz." data-en="Only public channel uploads are used; Google subscriptions are not imported.">Yalnızca herkese açık kanal yüklemeleri kullanılır; Google hesabındaki abonelikler içe aktarılmaz.</div>
+              </div>
+            </div>
+          </div>
+
+          <div id="ytResults" class="atlas-yt-grid"></div>
+          <div id="ytEmpty" class="m3-empty-state" role="status"><svg class="m3-empty-icon" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 15h2v-2h-2v2zm0-4h2V7h-2v6z"/></svg><p data-tr="Bir profil seçin veya YouTube'da arama yapın." data-en="Choose a profile or search YouTube.">Bir profil seçin veya YouTube'da arama yapın.</p></div>
+        </section>
       </main>
     </div>
+
+
+  <div class="m3-scrim" id="ytPlayerModal" onclick="if(event.target===this) ytClosePlayer()">
+    <div class="m3-dialog" style="max-width:1000px;width:100%;overflow:hidden;">
+      <div class="m3-dialog-header">
+        <div class="m3-dialog-title" id="ytPlayingTitle">YouTube</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <a id="ytOpenOriginal" class="m3-pill-btn" target="_blank" rel="noopener noreferrer" data-tr="YouTube'da aç" data-en="Open on YouTube">YouTube'da aç</a>
+          <button class="m3-icon-btn" onclick="ytClosePlayer()" aria-label="Close"><svg class="m3-icon" viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg></button>
+        </div>
+      </div>
+      <div style="padding:0;"><iframe id="ytPlayerFrame" class="atlas-yt-player-frame" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+    </div>
+  </div>
 
     <!-- Mobile Bottom Navigation Bar (< 840px) -->
     <nav class="m3-bottom-nav" aria-label="Mobile navigation">
@@ -4615,9 +4703,9 @@ const material3HTML = `<!DOCTYPE html>
         <span class="m3-bottom-label" data-tr="Keşfet" data-en="Discover">Keşfet</span>
       </button>
 
-      <button class="m3-bottom-item" onclick="window.location.href='/youtube'" id="bottomTabYouTube">
+      <button class="m3-bottom-item" onclick="switchTab('youtube')" id="bottomTabYouTube" title="YouTube" aria-label="YouTube">
         <div class="m3-bottom-indicator m3-ripple-container"><svg class="m3-icon" viewBox="0 0 24 24"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31 31 0 0 0 0 12a31 31 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31 31 0 0 0 24 12a31 31 0 0 0-.5-5.8zM9.6 15.6V8.4l6.2 3.6-6.2 3.6z"/></svg></div>
-        <span class="m3-bottom-label">YouTube</span>
+        <span class="m3-bottom-label" data-tr="YT" data-en="YT">YT</span>
       </button>
 
       <button class="m3-bottom-item" onclick="switchTab('library')" id="bottomTabLibrary">
@@ -5106,6 +5194,11 @@ const material3HTML = `<!DOCTYPE html>
     let activeModalItem = null;
     let serverLanInfo = null;
     let serverStatusInfo = null;
+    let ytProfileId = 'default';
+    let ytProfiles = [];
+    let ytView = 'home';
+    let ytItems = [];
+    let ytSearchMode = false;
 
     // Unified crisp 24x24 inline SVG icon system (zero emojis)
     var ATLAS_ICONS = {
@@ -5710,7 +5803,8 @@ const material3HTML = `<!DOCTYPE html>
         ['library', 'railTabLibrary', 'bottomTabLibrary', 'tab-library'],
         ['live', 'railTabLive', 'bottomTabLive', 'tab-live'],
         ['media', 'railTabMedia', 'bottomTabMedia', 'tab-media'],
-        ['providers', 'railTabProviders', 'bottomTabProviders', 'tab-providers']
+        ['providers', 'railTabProviders', 'bottomTabProviders', 'tab-providers'],
+        ['youtube', 'railTabYouTube', 'bottomTabYouTube', 'tab-youtube']
       ];
       for (var i = 0; i < map.length; i++) {
         var on = (tab === map[i][0]);
@@ -5729,6 +5823,198 @@ const material3HTML = `<!DOCTYPE html>
         else loadWebRadioStations();
       }
       if (tab === 'providers') loadProviders();
+      if (tab === 'youtube') {
+        ytSearchMode = false;
+        ytLoadProfiles();
+      }
+    }
+
+    function ytApi(path, options) {
+      options = options || {};
+      var init = Object.assign({ credentials: 'same-origin' }, options);
+      init.headers = Object.assign({}, authHeaders(), options.headers || {});
+      return fetch('/api/youtube/' + path, init).then(function(response) {
+        return response.json().catch(function() { return {}; }).then(function(data) {
+          if (!response.ok) {
+            if (response.status === 401 && isMultiUser) openAuthModal('login', true);
+            throw new Error(data.error || ('Request failed (' + response.status + ')'));
+          }
+          return data;
+        });
+      });
+    }
+
+    function ytUserProfileKey() {
+      return 'atlas-yt-profile-' + (currentUser && currentUser.id ? currentUser.id : 'local');
+    }
+
+    function ytSetStatus(message, isError) {
+      var empty = document.getElementById('ytEmpty');
+      if (!empty) return;
+      empty.hidden = false;
+      empty.classList.toggle('is-error', !!isError);
+      empty.innerHTML = '<svg class="m3-empty-icon" viewBox="0 0 24 24"><path d="' + (isError ? ATLAS_ICONS.warn : ATLAS_ICONS.info) + '"/></svg><p></p>';
+      empty.querySelector('p').textContent = message;
+      document.getElementById('ytResults').innerHTML = '';
+    }
+
+    function ytLoadProfiles() {
+      return ytApi('profiles').then(function(profiles) {
+        ytProfiles = profiles || [];
+        var select = document.getElementById('ytProfileSelect');
+        if (!select) return;
+        select.innerHTML = ytProfiles.map(function(profile) {
+          return '<option value="' + ytEscape(profile.id) + '">' + ytEscape(profile.name) + '</option>';
+        }).join('');
+        var saved = localStorage.getItem(ytUserProfileKey());
+        ytProfileId = ytProfiles.some(function(profile) { return profile.id === saved; }) ? saved : 'default';
+        select.value = ytProfileId;
+        document.querySelectorAll('#ytViewFilters [data-yt-view]').forEach(function(item) {
+          item.classList.toggle('active', item.getAttribute('data-yt-view') === ytView);
+        });
+        document.getElementById('ytFollowBox').hidden = ytView !== 'subscriptions';
+        return ytLoadView();
+      }).catch(function(error) { ytSetStatus(error.message, true); });
+    }
+
+    function ytEscape(value) {
+      return String(value || '').replace(/[&<>"']/g, function(character) {
+        return character === '&' ? '&amp;' : character === '<' ? '&lt;' : character === '>' ? '&gt;' : character === '"' ? '&quot;' : '&#39;';
+      });
+    }
+
+    function ytChangeProfile() {
+      var select = document.getElementById('ytProfileSelect');
+      ytProfileId = select.value || 'default';
+      localStorage.setItem(ytUserProfileKey(), ytProfileId);
+      ytSearchMode = false;
+      ytSetView('home', document.querySelector('#ytViewFilters [data-yt-view="home"]'));
+    }
+
+    function ytSetView(view, button) {
+      ytView = view;
+      ytSearchMode = false;
+      document.querySelectorAll('#ytViewFilters [data-yt-view]').forEach(function(item) {
+        item.classList.toggle('active', item === button);
+      });
+      document.getElementById('ytFollowBox').hidden = view !== 'subscriptions';
+      ytLoadView();
+    }
+
+    function ytLoadView() {
+      if (ytSearchMode) return;
+      ytSetStatus(t('Yükleniyor…', 'Loading…'));
+      var path = 'library?profile=' + encodeURIComponent(ytProfileId) + '&kind=' + encodeURIComponent(ytView);
+      return ytApi(path).then(ytRender).catch(function(error) { ytSetStatus(error.message, true); });
+    }
+
+    function ytSearch(event) {
+      event.preventDefault();
+      var query = document.getElementById('ytSearchInput').value.trim();
+      if (!query) return;
+      ytSearchMode = true;
+      document.querySelectorAll('#ytViewFilters [data-yt-view]').forEach(function(item) { item.classList.remove('active'); });
+      document.getElementById('ytFollowBox').hidden = true;
+      ytSetStatus(t('Aranıyor…', 'Searching…'));
+      ytApi('search?q=' + encodeURIComponent(query)).then(ytRender).catch(function(error) { ytSetStatus(error.message, true); });
+    }
+
+    function ytRender(items) {
+      ytItems = items || [];
+      var results = document.getElementById('ytResults');
+      var empty = document.getElementById('ytEmpty');
+      results.innerHTML = '';
+      if (ytItems.length === 0) {
+        var message = ytSearchMode ? t('Sonuç bulunamadı.', 'No results found.') :
+          (ytView === 'subscriptions' ? t('Henüz kanal takip etmiyorsunuz. Arama sonuçlarından Takip et seçeneğini kullanın.', 'No channels followed yet. Search and use Follow on a result.') :
+          ytView === 'history' ? t('İzleme geçmişiniz boş.', 'Your watch history is empty.') :
+          ytView === 'watch-later' ? t('Daha sonra izlemek için video eklemediniz.', 'No videos saved for later.') :
+          t('Henüz video yok. Kanal takip edin veya YouTube’da arama yapın.', 'No videos yet. Follow channels or search YouTube.'));
+        ytSetStatus(message);
+        return;
+      }
+      empty.hidden = true;
+      if (ytView === 'subscriptions' && !ytSearchMode) {
+        results.innerHTML = ytItems.map(function(channel, index) {
+          return '<div class="atlas-yt-channel-card"><div><div class="atlas-yt-card-title">' + ytEscape(channel.name) + '</div><div class="atlas-yt-card-meta">' + ytEscape(channel.id) + '</div></div><button class="m3-pill-btn" onclick="ytUnfollow(' + index + ')">' + ytEscape(t('Takibi bırak', 'Unfollow')) + '</button></div>';
+        }).join('');
+        return;
+      }
+      results.innerHTML = ytItems.map(function(video, index) {
+        var thumbnail = video.thumbnail || ('https://i.ytimg.com/vi/' + encodeURIComponent(video.id) + '/hqdefault.jpg');
+        var actions = '<button class="m3-pill-btn" onclick="ytAddWatchLater(' + index + ')">' + ytEscape(t('＋ Daha sonra izle', '＋ Watch later')) + '</button>';
+        if (video.channel_id) actions += '<button class="m3-pill-btn" onclick="ytFollowFromVideo(' + index + ')">' + ytEscape(t('＋ Takip et', '＋ Follow')) + '</button>';
+        if (ytView === 'watch-later' && !ytSearchMode) actions += '<button class="m3-pill-btn" onclick="ytRemoveWatchLater(' + index + ')">' + ytEscape(t('Kaldır', 'Remove')) + '</button>';
+        var meta = ytEscape(video.channel || 'YouTube');
+        if (video.duration) meta += ' · ' + ytEscape(video.duration);
+        return '<article class="atlas-yt-card"><img class="atlas-yt-thumb" loading="lazy" src="' + ytEscape(thumbnail) + '" alt="" onclick="ytPlay(' + index + ')"><div class="atlas-yt-card-body"><h3 class="atlas-yt-card-title" onclick="ytPlay(' + index + ')">' + ytEscape(video.title) + '</h3><div class="atlas-yt-card-meta">' + meta + '</div><div class="atlas-yt-actions">' + actions + '</div></div></article>';
+      }).join('');
+    }
+
+    function ytPlay(index) {
+      var video = ytItems[index];
+      if (!video) return;
+      document.getElementById('ytPlayingTitle').textContent = video.title || 'YouTube';
+      document.getElementById('ytOpenOriginal').href = 'https://www.youtube.com/watch?v=' + encodeURIComponent(video.id);
+      document.getElementById('ytPlayerFrame').src = 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(video.id) + '?autoplay=1';
+      document.getElementById('ytPlayerModal').classList.add('open');
+      ytApi('history', { method: 'POST', body: JSON.stringify({ profile_id: ytProfileId, video: video }) }).catch(function() {});
+    }
+
+    function ytClosePlayer() {
+      var modal = document.getElementById('ytPlayerModal');
+      modal.classList.remove('open');
+      window.setTimeout(function() { document.getElementById('ytPlayerFrame').src = ''; }, 250);
+      if (ytView === 'history' && !ytSearchMode) window.setTimeout(ytLoadView, 260);
+    }
+
+    function ytAddWatchLater(index) {
+      var video = ytItems[index];
+      if (!video) return;
+      ytApi('watch-later', { method: 'POST', body: JSON.stringify({ profile_id: ytProfileId, video: video }) }).then(function() {
+        showToast(t('Daha sonra izlenecekler listesine eklendi.', 'Added to Watch later.'), 'check');
+      }).catch(function(error) { showToast(error.message, 'warn'); });
+    }
+
+    function ytRemoveWatchLater(index) {
+      var video = ytItems[index];
+      if (!video) return;
+      ytApi('watch-later/' + encodeURIComponent(video.id) + '?profile=' + encodeURIComponent(ytProfileId), { method: 'DELETE' }).then(ytLoadView).catch(function(error) { showToast(error.message, 'warn'); });
+    }
+
+    function ytFollowChannel() {
+      var channelId = document.getElementById('ytChannelId').value.trim();
+      var channelName = document.getElementById('ytChannelName').value.trim();
+      ytApi('subscriptions', { method: 'POST', body: JSON.stringify({ profile_id: ytProfileId, channel_id: channelId, channel_name: channelName }) }).then(function() {
+        document.getElementById('ytChannelId').value = '';
+        document.getElementById('ytChannelName').value = '';
+        showToast(t('Kanal takip edildi.', 'Channel followed.'), 'check');
+        ytLoadView();
+      }).catch(function(error) { showToast(error.message, 'warn'); });
+    }
+
+    function ytFollowFromVideo(index) {
+      var video = ytItems[index];
+      if (!video || !video.channel_id) return;
+      ytApi('subscriptions', { method: 'POST', body: JSON.stringify({ profile_id: ytProfileId, channel_id: video.channel_id, channel_name: video.channel || video.channel_id }) }).then(function() {
+        showToast(t('Kanal takip edildi.', 'Channel followed.'), 'check');
+      }).catch(function(error) { showToast(error.message, 'warn'); });
+    }
+
+    function ytUnfollow(index) {
+      var channel = ytItems[index];
+      if (!channel) return;
+      ytApi('subscriptions/' + encodeURIComponent(channel.id) + '?profile=' + encodeURIComponent(ytProfileId), { method: 'DELETE' }).then(ytLoadView).catch(function(error) { showToast(error.message, 'warn'); });
+    }
+
+    function ytAddProfile() {
+      var name = window.prompt(t('Yeni Atlas YouTube profili adı:', 'Name for the new Atlas YouTube profile:'));
+      if (!name) return;
+      ytApi('profiles', { method: 'POST', body: JSON.stringify({ name: name }) }).then(function(profile) {
+        ytProfileId = profile.id;
+        localStorage.setItem(ytUserProfileKey(), ytProfileId);
+        return ytLoadProfiles();
+      }).catch(function(error) { showToast(error.message, 'warn'); });
     }
 
     function updateLibraryBadges(count) {

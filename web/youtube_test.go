@@ -11,6 +11,17 @@ import (
 	"anthology-dav/config"
 )
 
+func TestYouTubeSectionIsIntegratedIntoMainUI(t *testing.T) {
+	h := NewHandler(&config.Config{}, nil, nil)
+	req := httptest.NewRequest(http.MethodGet, "/", nil)
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK { t.Fatalf("main page status = %d", rec.Code) }
+	for _, want := range []string{`id="tab-youtube"`, `switchTab('youtube')`, "Your personal YouTube library", "ytViewFilters"} {
+		if !bytes.Contains(rec.Body.Bytes(), []byte(want)) { t.Errorf("main page missing %q", want) }
+	}
+}
+
 func TestYouTubeProfilesAndLibraryAPI(t *testing.T) {
 	cfg := &config.Config{LibraryPath: filepath.Join(t.TempDir(), "library.json")}
 	h := NewHandler(cfg, nil, nil)
