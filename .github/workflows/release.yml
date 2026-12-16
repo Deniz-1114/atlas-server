@@ -1,0 +1,94 @@
+name: Build and publish release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.26.x"
+          cache: true
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK and NDK
+        run: |
+          yes | sdkmanager --licenses >/dev/null
+          sdkmanager "platforms;android-35" "ndk;27.2.12479018"
+          echo "ANDROID_NDK_HOME=${ANDROID_HOME}/ndk/27.2.12479018" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_ROOT=${ANDROID_HOME}/ndk/27.2.12479018" >> "$GITHUB_ENV"
+
+      - name: Install gomobile tools
+        run: |
+          go install golang.org/x/mobile/cmd/gomobile@latest
+          go install golang.org/x/mobile/cmd/gobind@latest
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+          gomobile init
+
+      - name: Run Go tests
+        run: go test ./...
+
+      - name: Build Android library
+        run: |
+          mkdir -p dist
+          gomobile bind \
+            -v \
+            -androidapi 24 \
+            -target=android/arm64,android/arm \
+            -ldflags="-s -w" \
+            -o dist/anthologycore.aar \
+            ./mobile
+
+      - name: Build desktop binaries
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          for target in \
+            "linux amd64" \
+            "linux arm64" \
+            "windows amd64" \
+            "darwin amd64" \
+            "darwin arm64"
+          do
+            read -r goos goarch <<< "$target"
+            extension=""
+            if [[ "$goos" == "windows" ]]; then
+              extension=".exe"
+            fi
+
+            CGO_ENABLED=0 GOOS="$goos" GOARCH="$goarch" \
+              go build -trimpath -ldflags="-s -w" \
+              -o "dist/atlas-server-${goos}-${goarch}${extension}" .
+          done
+
+      - name: Create checksums
+        run: |
+          cd dist
+          sha256sum * > SHA256SUMS
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: dist/*
