@@ -93,6 +93,22 @@ func setupTestServer(t *testing.T, multiUser bool) (*config.Config, *auth.Databa
 	return cfg, db, h, mux
 }
 
+func TestUIHasSharedCustomVideoPlayerAndBrowserPlayback(t *testing.T) {
+	for _, want := range []string{
+		`id="atlasCatalogPlayerPage"`, `id="atlasCatalogPlayerVideo"`,
+		`function atlasInstallCustomVideoControls()`, `document.querySelectorAll('video')`,
+		`function playMovieInBrowser(itemId)`, `function playModalCurrentInBrowser(`,
+		`'/stream/resolve?'`, `data-en="Play in Browser"`,
+		`className = 'atlas-frame-preview'`, `video.dataset.atlasLive === '1'`,
+		`video.dataset.atlasPreviewSource || video.currentSrc || video.src`, `previewVideo.currentTime = target`,
+		`videoEl.dataset.atlasLive = '1'`,
+	} {
+		if !strings.Contains(material3HTML, want) {
+			t.Errorf("main UI is missing browser-player feature %q", want)
+		}
+	}
+}
+
 func TestSingleUserModeWebDAV(t *testing.T) {
 	_, _, _, mux := setupTestServer(t, false)
 
