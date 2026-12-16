@@ -374,13 +374,9 @@ func (h *ProxyHandler) HandleProxyMedia(w http.ResponseWriter, r *http.Request) 
 		}
 	}
 
-	lowerURL := strings.ToLower(targetURL)
-	if strings.Contains(lowerURL, ".m3u8") {
-		if err := h.serveHLSManifest(w, r, targetURL, headers); err != nil {
-			http.Error(w, err.Error(), http.StatusBadGateway)
-		}
-		return
-	}
+	// Do not classify by URL substring: YouTube's HLS segment URLs themselves
+	// contain "/playlist/index.m3u8/.../file/seg.ts". serveRangeStream sniffs
+	// the response body and rewrites only actual manifests.
 	h.serveRangeStream(w, r, targetURL, headers)
 }
 
@@ -395,13 +391,8 @@ func (h *ProxyHandler) ServeProxyMediaURL(w http.ResponseWriter, r *http.Request
 		http.Error(w, "empty target", http.StatusBadRequest)
 		return
 	}
-	lower := strings.ToLower(targetURL)
-	if strings.Contains(lower, ".m3u8") {
-		if err := h.serveHLSManifest(w, r, targetURL, headers); err != nil {
-			http.Error(w, err.Error(), http.StatusBadGateway)
-		}
-		return
-	}
+	// serveRangeStream detects manifests from their contents. URL substring
+	// checks misclassify YouTube's HLS segments, whose paths include index.m3u8.
 	h.serveRangeStream(w, r, targetURL, headers)
 }
 
