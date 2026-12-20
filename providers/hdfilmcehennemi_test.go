@@ -128,3 +128,23 @@ func TestHDFilmCehennemiMockResolveAndDetails(t *testing.T) {
 		t.Fatalf("expected X-Sp header from FastPlay")
 	}
 }
+
+func TestHDFilmCehennemiEpisodePathWithSeasonDirectory(t *testing.T) {
+	const episodeURL = "https://www.hdfilmcehennemi.is/dizi/beast-games/sezon-1/bolum-1-hd44/"
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(`<h1>Beast Games</h1><a href="` + episodeURL + `">1. Bölüm</a><a href="/dizi/beast-games/sezon-1/bolum-2-hd44/">2. Bölüm</a>`))
+	}))
+	defer srv.Close()
+
+	p := &HDFilmCehennemiProvider{}
+	episodes, err := p.GetEpisodes(context.Background(), srv.URL+"/dizi/beast-games/", 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(episodes) != 2 || episodes[0].Season != 1 || episodes[0].Number != 1 || episodes[0].StreamID != episodeURL {
+		t.Fatalf("unexpected episodes: %+v", episodes)
+	}
+	if episodes[1].StreamID != srv.URL+"/dizi/beast-games/sezon-1/bolum-2-hd44/" || episodes[1].Number != 2 {
+		t.Fatalf("unexpected relative episode: %+v", episodes[1])
+	}
+}
