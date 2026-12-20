@@ -66,6 +66,7 @@ func CandidateProvidersForType(mediaType string) []string {
 		}
 	case "series", "tv":
 		return []string{
+			"vixsrc",
 			"hdfilmcehennemi", "diziyou", "dizimom", "dizipod", "dizibak",
 			"anthology_diziler", "trdiziizle", "tvdiziler",
 			"vidlink", "vidmody", "diziboxizle", "yabancidizi",
@@ -73,6 +74,7 @@ func CandidateProvidersForType(mediaType string) []string {
 		}
 	default: // "movie"
 		return []string{
+			"vixsrc",
 			"hdfilmcehennemi", "filmmodu", "hdfilmdelisi", "hdfilmizle",
 			"setfilmizle", "kultfilmler", "liderfilmizle", "webteizle",
 			"anthology_m3u", "youtube_dizifilm", "vidlink", "vidmody",
@@ -810,8 +812,8 @@ func qualityWeight(q string) int {
 }
 
 func (mr *MultiResolver) resolveFromProvider(ctx context.Context, prov providers.Provider, mediaType string, tmdbID int, title, origTitle, year string, altTitles []string, season, episode int) (*providers.StreamResult, error) {
-	// 1. Direct TMDB ID providers (VidLink & Vidmody)
-	if tmdbID > 0 && (prov.ID() == "vidlink" || prov.ID() == "vidmody") {
+	// 1. Direct TMDB ID providers (VidLink, Vidmody & VixSrc)
+	if tmdbID > 0 && (prov.ID() == "vidlink" || prov.ID() == "vidmody" || prov.ID() == "vixsrc") {
 		if mediaType == "movie" {
 			return prov.ResolveStream(ctx, fmt.Sprintf("movie:%d", tmdbID))
 		}
