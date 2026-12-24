@@ -659,60 +659,96 @@ func ExtractOkRu(ctx context.Context, embedURL string) []StreamSource {
 
 var vidMolyIDRe = regexp.MustCompile(`(?:embed-|/e/|/w/|/dl/)([a-zA-Z0-9]+)`)
 var vidMolyFileRe = regexp.MustCompile(`file\s*:\s*["'](https?://[^"'\s<>]+\.m3u8[^"'\s<>]*)["']`)
+var vidMolySourceRe = regexp.MustCompile(`(?is)sources\s*:\s*\[\s*\{\s*file\s*:\s*["'](https?://[^"'\s<>]+)["']`)
 
-// ExtractVidMoly resolves vidmoly.to / vidmoly.me / vidmoly.biz / vidmoly.net embeds.
-func ExtractVidMoly(ctx context.Context, embedURL, referer string) []StreamSource {
+func vidMolyCandidates(embedURL string) []string {
 	if strings.HasPrefix(embedURL, "//") {
 		embedURL = "https:" + embedURL
 	}
-	normURL := embedURL
+	id := ""
 	if m := vidMolyIDRe.FindStringSubmatch(embedURL); len(m) > 1 {
-		normURL = "https://vidmoly.biz/embed-" + m[1] + ".html"
+		id = m[1]
+	}
+	candidates := []string{embedURL}
+	if id != "" {
+		candidates = append(candidates, "https://vidmoly.biz/embed-"+id+".html")
+		for _, host := range []string{"vidmoly.biz", "vidmoly.net", "vidmoly.to"} {
+			candidates = append(candidates, "https://"+host+"/embed-"+id+".html")
+		}
 	} else {
-		normURL = strings.NewReplacer("vidmoly.to", "vidmoly.biz", "vidmoly.me", "vidmoly.biz", "vidmoly.net", "vidmoly.biz").Replace(embedURL)
+		candidates[0] = strings.NewReplacer("vidmoly.me", "vidmoly.biz", "vidmoly.net", "vidmoly.biz", "vidmoly.to", "vidmoly.biz").Replace(embedURL)
 	}
-	if referer == "" {
-		referer = "https://vidmoly.biz/"
-	}
-	htmlStr, _, err := FetchString(ctx, normURL, map[string]string{
-		"User-Agent":     config.DefaultUserAgent,
-		"Referer":        referer,
-		"Sec-Fetch-Dest": "iframe",
-	})
-	if err != nil {
-		return nil
-	}
-	m := vidMolyFileRe.FindStringSubmatch(htmlStr)
-	if len(m) < 2 {
-		return nil
-	}
-	subs := ExtractSubtitles(htmlStr, "https://vidmoly.biz/")
-	aType := DetectAudioType(embedURL + " " + referer + " " + htmlStr)
-	title := "VidMoly • 1080p HLS"
-	if aType == AudioTypeDub {
-		title = "VidMoly • [TR Dublaj] • 1080p HLS"
-	} else if aType == AudioTypeSub || len(subs) > 0 {
-		title = "VidMoly • [TR Altyazı] • 1080p HLS"
-		if aType == AudioTypeUnknown {
-			aType = AudioTypeSub
+	seen := make(map[string]bool, len(candidates))
+	unique := candidates[:0]
+	for _, candidate := range candidates {
+		if candidate != "" && !seen[candidate] {
+			seen[candidate] = true
+			unique = append(unique, candidate)
 		}
 	}
-	return []StreamSource{
-		{
+	return unique
+}
+
+// ExtractVidMoly resolves VidMoly embeds and retries the provider's known host aliases.
+func ExtractVidMoly(ctx context.Context, embedURL, referer string) []StreamSource {
+	for _, candidate := range vidMolyCandidates(embedURL) {
+		parsed, err := url.Parse(candidate)
+		if err != nil || parsed.Host == "" {
+			continue
+		}
+		origin := parsed.Scheme + "://" + parsed.Host
+		candidateReferer := referer
+		if candidateReferer == "" {
+			candidateReferer = origin + "/"
+		}
+		htmlStr, _, err := FetchString(ctx, candidate, map[string]string{
+			"User-Agent":     config.DefaultUserAgent,
+			"Referer":        candidateReferer,
+			"Sec-Fetch-Dest": "iframe",
+		})
+		if err != nil {
+			continue
+		}
+		m := vidMolyFileRe.FindStringSubmatch(htmlStr)
+		if len(m) < 2 {
+			m = vidMolySourceRe.FindStringSubmatch(htmlStr)
+		}
+		if len(m) < 2 {
+			continue
+		}
+		streamURL := strings.ReplaceAll(m[1], `\/`, `/`)
+		subs := ExtractSubtitles(htmlStr, origin+"/")
+		aType := DetectAudioType(embedURL + " " + referer + " " + htmlStr)
+		title := "VidMoly • 1080p HLS"
+		if aType == AudioTypeDub {
+			title = "VidMoly • [TR Dublaj] • 1080p HLS"
+		} else if aType == AudioTypeSub || len(subs) > 0 {
+			title = "VidMoly • [TR Altyazı] • 1080p HLS"
+			if aType == AudioTypeUnknown {
+				aType = AudioTypeSub
+			}
+		}
+		format := "hls"
+		isHLS := strings.Contains(strings.ToLower(streamURL), ".m3u8")
+		if !isHLS {
+			format, title = "mp4", strings.TrimSuffix(title, "HLS")+"MP4"
+		}
+		return []StreamSource{{
 			Name:      "VidMoly",
 			Title:     title,
-			URL:       m[1],
+			URL:       streamURL,
 			Quality:   "1080p",
-			Format:    "hls",
-			IsHLS:     true,
+			Format:    format,
+			IsHLS:     isHLS,
 			AudioType: aType,
 			Headers: map[string]string{
-				"Referer":    "https://vidmoly.biz/",
+				"Referer":    origin + "/",
 				"User-Agent": config.DefaultUserAgent,
 			},
 			Subtitles: subs,
-		},
+		}}
 	}
+	return nil
 }
 
 var hdpHashRe = regexp.MustCompile(`(?:/video/|data=)([a-f0-9]{16,64})`)
@@ -1245,6 +1281,8 @@ func ExtractAnyIframe(ctx context.Context, iframeURL, referer string) []StreamSo
 	}
 	lower := strings.ToLower(iframeURL)
 	switch {
+	case isBysezoEmbed(lower):
+		return ExtractBysezo(ctx, iframeURL)
 	case strings.Contains(lower, "tau-video"):
 		return ExtractTauVideo(ctx, iframeURL)
 	case strings.Contains(lower, "sibnet.ru"):

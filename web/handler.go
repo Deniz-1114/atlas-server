@@ -595,7 +595,9 @@ func (h *Handler) handleProviders(w http.ResponseWriter, r *http.Request) {
 
 		// Filmler
 		case "hdfilmcehennemi":
-			cat, cleanTitle, icon, domain = "Film", "HDFilmCehennemi", "film", "hdfilmcehennemi.land"
+			cat, cleanTitle, icon, domain = "Film", "HDFilmCehennemi (.is)", "film", "hdfilmcehennemi.is"
+		case "hdfilmcehennemi_stremio":
+			cat, cleanTitle, icon, domain = "Film", "HDFilmCehennemi Stremio (.nl)", "film", "hdfilmcehennemi.nl"
 		case "filmmodu":
 			cat, cleanTitle, icon, domain = "Film", "FilmModu", "film", "filmmodu.one"
 		case "hdfilmizle":
