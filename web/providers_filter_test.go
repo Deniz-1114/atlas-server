@@ -19,24 +19,42 @@ func TestTMDBWatchProviderDiscoverRejectsInvalidProviderID(t *testing.T) {
 	}
 }
 
-func TestProvidersTabIncludesStreamingServiceFilterWithoutReplacingEngineFilters(t *testing.T) {
+func TestDiscoverMenuIncludesStreamingFilterAndKeepsProviderEngineFilters(t *testing.T) {
 	h := NewHandler(&config.Config{}, nil, nil)
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/", nil))
 	page := rec.Body.String()
+	discoverStart := strings.Index(page, `<section id="tab-search"`)
+	libraryStart := strings.Index(page, `<section id="tab-library"`)
+	providersStart := strings.Index(page, `<section id="tab-providers"`)
+	youtubeStart := strings.Index(page, `<section id="tab-youtube"`)
+	if discoverStart < 0 || libraryStart <= discoverStart || providersStart < 0 || youtubeStart <= providersStart {
+		t.Fatal("could not locate the Discover and Providers sections")
+	}
+	discoverTab := page[discoverStart:libraryStart]
+	providersTab := page[providersStart:youtubeStart]
 	for _, want := range []string{
-		`id="tab-providers"`,
 		`id="streamingProviderSearch"`,
 		`id="streamingProviderChips"`,
-		`id="streamingProviderResults"`,
-		`/api/tmdb/watch/providers?region=TR`,
-		`/api/tmdb/watch/providers/discover?provider_id=`,
-		`id="providerSearchInput"`,
-		`id="providerCatChips"`,
-		`function setProviderCat(cat)`,
+		`id="searchInput"`,
+		`id="searchResults"`,
+		`filterSearchResults('movie', this)`,
 	} {
+		if !strings.Contains(discoverTab, want) {
+			t.Errorf("Discover menu is missing expected search/filter element %q", want)
+		}
+	}
+	if strings.Contains(providersTab, `id="streamingProviderSearch"`) {
+		t.Error("streaming-service filter should live in Discover, not the Providers tab")
+	}
+	for _, want := range []string{`id="providerSearchInput"`, `id="providerCatChips"`, `function setProviderCat(cat)`} {
 		if !strings.Contains(page, want) {
-			t.Errorf("Providers tab is missing expected filter element %q", want)
+			t.Errorf("provider-engine filters were removed: missing %q", want)
+		}
+	}
+	for _, want := range []string{`/api/tmdb/watch/providers?region=TR`, `/api/tmdb/watch/providers/discover?provider_id=`} {
+		if !strings.Contains(page, want) {
+			t.Errorf("Discover menu is missing streaming-provider API call %q", want)
 		}
 	}
 }

@@ -4402,6 +4402,20 @@ const material3HTML = `<!DOCTYPE html>
             </div>
           </div>
 
+          <div class="m3-section-header" style="margin-top:18px;">
+            <div>
+              <h2 class="m3-section-title" data-tr="Yayın Servisine Göre Filmler" data-en="Movies by Streaming Service">Yayın Servisine Göre Filmler</h2>
+              <div class="m3-section-subtitle" data-tr="Türkiye'de Netflix, Prime Video, Disney+, Tabii ve diğer servislerde bulunan filmleri keşfedin." data-en="Explore movies available on Netflix, Prime Video, Disney+, Tabii, and other services in Turkey.">Türkiye'de Netflix, Prime Video, Disney+, Tabii ve diğer servislerde bulunan filmleri keşfedin.</div>
+            </div>
+          </div>
+          <div class="m3-search-anchor" style="margin-top:0;margin-bottom:14px;">
+            <div class="m3-search-bar">
+              <svg class="m3-icon" style="color:var(--md-sys-color-on-surface-variant);" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+              <input type="search" id="streamingProviderSearch" class="m3-search-input" placeholder="Yayın servisi ara..." data-placeholder-tr="Yayın servisi ara..." data-placeholder-en="Search streaming services..." oninput="renderStreamingProviderChips()">
+            </div>
+            <div class="m3-chips-row" id="streamingProviderChips" style="overflow-x:auto;flex-wrap:nowrap;padding-bottom:4px;"></div>
+          </div>
+
           <!-- Discover Featured Hero (visible when search input is empty) -->
           <div id="discoverHeroContainer"></div>
 
@@ -4748,21 +4762,6 @@ const material3HTML = `<!DOCTYPE html>
 
         <!-- TAB 5: PROVIDERS -->
         <section id="tab-providers" class="m3-tab-pane">
-          <div class="m3-section-header">
-            <div>
-              <h2 class="m3-section-title" data-tr="Yayın Servisine Göre Filmler" data-en="Movies by Streaming Service">Yayın Servisine Göre Filmler</h2>
-              <div class="m3-section-subtitle" data-tr="Bölgenizdeki Netflix, Prime Video, Disney+ ve diğer servislerde bulunan filmleri keşfedin." data-en="Browse movies available on Netflix, Prime Video, Disney+, and other services in your region.">Bölgenizdeki Netflix, Prime Video, Disney+ ve diğer servislerde bulunan filmleri keşfedin.</div>
-            </div>
-          </div>
-          <div class="m3-search-anchor" style="margin-top:0;margin-bottom:14px;">
-            <div class="m3-search-bar">
-              <svg class="m3-icon" style="color:var(--md-sys-color-on-surface-variant);" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
-              <input type="search" id="streamingProviderSearch" class="m3-search-input" placeholder="Yayın servisi ara..." data-placeholder-tr="Yayın servisi ara..." data-placeholder-en="Search streaming services..." oninput="renderStreamingProviderChips()">
-            </div>
-            <div class="m3-chips-row" id="streamingProviderChips" style="overflow-x:auto;flex-wrap:nowrap;padding-bottom:4px;"></div>
-          </div>
-          <div id="streamingProviderResults" class="m3-media-grid" style="margin-bottom:30px;"></div>
-
           <div class="m3-section-header">
             <h2 class="m3-section-title" id="providersHeading" data-tr="Kayıtlı Sağlayıcı Motorları" data-en="Registered Provider Engines">Kayıtlı Sağlayıcı Motorları</h2>
             <span class="m3-section-subtitle" data-tr="Atlas Akıllı Çözücü Aktif" data-en="Atlas Smart Resolver Active">Atlas Akıllı Çözücü Aktif</span>
@@ -7177,6 +7176,7 @@ const material3HTML = `<!DOCTYPE html>
     var activeDiscoverFeed = 'trending';
 
     async function loadDiscoverHome() {
+      loadStreamingWatchProviders();
       var resultsEl = document.getElementById('searchResults');
       if (!searchInputEl || searchInputEl.value.trim()) return;
       if (discoverHomeData) {
@@ -7272,6 +7272,7 @@ const material3HTML = `<!DOCTYPE html>
       var headerEl = document.getElementById('searchHeader');
       var cntEl = document.getElementById('searchResultCount');
       var resultsEl = document.getElementById('searchResults');
+      if (selectedStreamingProvider) { renderStreamingMovies(''); return; }
       if (!discoverHomeData) { renderDiscoverOfflineFallback(); return; }
 
       if (tabsEl) tabsEl.style.display = 'flex';
@@ -7356,6 +7357,10 @@ const material3HTML = `<!DOCTYPE html>
       if (tabsEl) tabsEl.style.display = 'none';
       if (headerEl) headerEl.textContent = t('Arama Sonuçları', 'Search Results');
       const resultsContainer = document.getElementById('searchResults');
+      if (selectedStreamingProvider) {
+        renderStreamingMovies(query);
+        return;
+      }
       resultsContainer.innerHTML = renderMediaSkeletons(8);
       try {
         const res = await fetch('/api/search?q=' + encodeURIComponent(query));
@@ -7369,6 +7374,10 @@ const material3HTML = `<!DOCTYPE html>
     function renderSearchResults() {
       if (!searchInputEl || !searchInputEl.value.trim()) {
         renderDiscoverHome();
+        return;
+      }
+      if (selectedStreamingProvider) {
+        renderStreamingMovies(searchInputEl.value.trim());
         return;
       }
       const resultsContainer = document.getElementById('searchResults');
@@ -7477,6 +7486,10 @@ const material3HTML = `<!DOCTYPE html>
     var streamingWatchProviders = [];
     var selectedStreamingProvider = null;
     var streamingProviderRequest = 0;
+    var streamingProviderMovies = [];
+    var streamingProviderLoading = false;
+    var streamingWatchProvidersLoaded = false;
+    var streamingWatchProvidersLoading = false;
 
     function renderStreamingProviderChips() {
       var wrap = document.getElementById('streamingProviderChips');
@@ -7496,48 +7509,86 @@ const material3HTML = `<!DOCTYPE html>
     }
 
     async function loadStreamingWatchProviders() {
-      var results = document.getElementById('streamingProviderResults');
-      if (results) results.innerHTML = '<div class="m3-empty-state" style="grid-column:1/-1;">' + t('Yayın servisleri yükleniyor…', 'Loading streaming services…') + '</div>';
+      if (streamingWatchProvidersLoaded || streamingWatchProvidersLoading) return;
+      streamingWatchProvidersLoading = true;
       try {
         var response = await fetch('/api/tmdb/watch/providers?region=TR', { headers: authHeaders() });
         if (!response.ok) throw new Error('status ' + response.status);
         var data = await response.json();
         streamingWatchProviders = Array.isArray(data.items) ? data.items : [];
+        streamingWatchProvidersLoaded = true;
         renderStreamingProviderChips();
-        renderStreamingProviderResults();
       } catch (e) {
-        if (results) results.innerHTML = '<div class="m3-empty-state" style="grid-column:1/-1;">' + t('Yayın servisleri yüklenemedi.', 'Could not load streaming services.') + '</div>';
+        var wrap = document.getElementById('streamingProviderChips');
+        if (wrap) wrap.innerHTML = '<span class="m3-section-subtitle">' + t('Yayın servisleri yüklenemedi.', 'Could not load streaming services.') + '</span>';
+      } finally {
+        streamingWatchProvidersLoading = false;
       }
     }
 
-    async function selectStreamingProvider(providerID) {
+    function selectStreamingProvider(providerID) {
       selectedStreamingProvider = providerID ? streamingWatchProviders.find(function(p) { return p.id === providerID; }) || null : null;
+      streamingProviderMovies = [];
       renderStreamingProviderChips();
+      if (!selectedStreamingProvider) {
+        streamingProviderLoading = false;
+        streamingProviderRequest++;
+        if (searchInputEl && searchInputEl.value.trim()) doSearch(searchInputEl.value.trim());
+        else renderDiscoverHome();
+        return;
+      }
       renderStreamingProviderResults();
     }
 
-    async function renderStreamingProviderResults() {
-      var results = document.getElementById('streamingProviderResults');
-      if (!results) return;
-      var requestID = ++streamingProviderRequest;
-      if (!selectedStreamingProvider) {
-        results.innerHTML = '<div class="m3-empty-state" style="grid-column:1/-1;">' + t('Servis seçerek o platformdaki filmleri görün.', 'Choose a service to see movies available on that platform.') + '</div>';
+    function renderStreamingMovies(query) {
+      var heroEl = document.getElementById('discoverHeroContainer');
+      var tabsEl = document.getElementById('discoverFeedTabs');
+      var headerEl = document.getElementById('searchHeader');
+      var countEl = document.getElementById('searchResultCount');
+      var results = document.getElementById('searchResults');
+      if (heroEl) heroEl.innerHTML = '';
+      if (tabsEl) tabsEl.style.display = 'none';
+      if (headerEl) headerEl.textContent = selectedStreamingProvider ? selectedStreamingProvider.name : t('Öne Çıkanlar', 'Discover');
+      if (streamingProviderLoading) {
+        if (results) results.innerHTML = renderMediaSkeletons(8);
+        if (countEl) countEl.textContent = '';
         return;
       }
-      results.innerHTML = renderMediaSkeletons(6);
+      var term = (query || '').trim().toLowerCase();
+      var list = streamingProviderMovies.slice();
+      if (activeSearchFilter !== 'all' && activeSearchFilter !== 'movie') list = [];
+      if (term) {
+        list = list.filter(function(it) {
+          return ((it.title || '') + ' ' + (it.original_title || '')).toLowerCase().indexOf(term) >= 0;
+        });
+      }
+      if (countEl) countEl.textContent = list.length ? (list.length + (term ? t(' sonuç bulundu', ' results') : t(' film', ' movies'))) : '';
+      if (!list.length) {
+        if (results) results.innerHTML = '<div class="m3-empty-state" style="grid-column:1/-1;">' + t('Bu servis ve filtrelerle eşleşen film bulunamadı.', 'No movies match this service and filter.') + '</div>';
+        return;
+      }
+      if (results) results.innerHTML = list.slice(0, 24).map(renderMediaCardItem).join('');
+    }
+
+    async function renderStreamingProviderResults() {
+      var requestID = ++streamingProviderRequest;
+      if (!selectedStreamingProvider) return;
+      streamingProviderLoading = true;
+      renderStreamingMovies(searchInputEl ? searchInputEl.value : '');
       try {
         var response = await fetch('/api/tmdb/watch/providers/discover?provider_id=' + encodeURIComponent(selectedStreamingProvider.id) + '&region=TR', { headers: authHeaders() });
         if (!response.ok) throw new Error('status ' + response.status);
         var data = await response.json();
         if (requestID !== streamingProviderRequest) return;
-        var items = Array.isArray(data.items) ? data.items : [];
-        if (!items.length) {
-          results.innerHTML = '<div class="m3-empty-state" style="grid-column:1/-1;">' + t('Bu servis için film bulunamadı.', 'No movies found for this service.') + '</div>';
-          return;
-        }
-        results.innerHTML = items.map(renderMediaCardItem).join('');
+        streamingProviderMovies = Array.isArray(data.items) ? data.items : [];
+        streamingProviderLoading = false;
+        if (searchInputEl && searchInputEl.value.trim()) renderStreamingMovies(searchInputEl.value);
+        else renderDiscoverHome();
       } catch (e) {
-        if (requestID === streamingProviderRequest) results.innerHTML = '<div class="m3-empty-state" style="grid-column:1/-1;">' + t('Filmler yüklenemedi. Lütfen tekrar deneyin.', 'Could not load movies. Please try again.') + '</div>';
+        if (requestID !== streamingProviderRequest) return;
+        streamingProviderLoading = false;
+        var results = document.getElementById('searchResults');
+        if (results) results.innerHTML = '<div class="m3-empty-state" style="grid-column:1/-1;">' + t('Filmler yüklenemedi. Lütfen tekrar deneyin.', 'Could not load movies. Please try again.') + '</div>';
       }
     }
 
@@ -7622,7 +7673,6 @@ const material3HTML = `<!DOCTYPE html>
     }
 
     async function loadProviders() {
-      loadStreamingWatchProviders();
       const grid = document.getElementById('providersGrid');
       if (!providerList.length) {
         grid.innerHTML = renderLiveSkeletons(9);
