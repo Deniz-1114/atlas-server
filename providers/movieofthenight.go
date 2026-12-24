@@ -104,8 +104,8 @@ func GetMovieOfTheNightServices(ctx context.Context, dataDir, apiKey, country st
 	return services, nil
 }
 
-// SearchMovieOfTheNightMovies fetches one cursor page for one streaming catalog. Pages are
-// fetched lazily and persistently cached for seven days rather than crawling every catalog.
+// SearchMovieOfTheNightMovies fetches one cursor page for a service's paid subscription
+// catalog. Pages are fetched lazily and persistently cached rather than crawling every catalog.
 func SearchMovieOfTheNightMovies(ctx context.Context, dataDir, apiKey, country, catalog, cursor string) (MovieOfTheNightCatalogPage, error) {
 	endpoint, err := movieOfTheNightSearchEndpoint(country, catalog, cursor)
 	if err != nil {
@@ -136,8 +136,11 @@ func movieOfTheNightSearchEndpoint(country, catalog, cursor string) (string, err
 	}
 	query := url.Values{}
 	query.Set("country", country)
-	query.Set("catalogs", catalog)
+	query.Set("catalogs", catalog+".subscription")
 	query.Set("show_type", "movie")
+	if catalog == "tabii" {
+		query.Set("show_original_language", "tr")
+	}
 	query.Set("series_granularity", "show")
 	query.Set("order_by", "popularity_1year")
 	query.Set("order_direction", "desc")

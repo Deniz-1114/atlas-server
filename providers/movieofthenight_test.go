@@ -12,7 +12,7 @@ import (
 )
 
 func TestMovieOfTheNightSearchUsesCursorAndOnlyOneCatalog(t *testing.T) {
-	endpoint, err := movieOfTheNightSearchEndpoint("TR", "prime.subscription", "1790000000:Title & More")
+	endpoint, err := movieOfTheNightSearchEndpoint("TR", "prime", "1790000000:Title & More")
 	if err != nil {
 		t.Fatalf("build endpoint: %v", err)
 	}
@@ -29,6 +29,20 @@ func TestMovieOfTheNightSearchUsesCursorAndOnlyOneCatalog(t *testing.T) {
 		if got := q.Get(key); got != want {
 			t.Errorf("%s = %q, want %q", key, got, want)
 		}
+	}
+	tabiiEndpoint, err := movieOfTheNightSearchEndpoint("TR", "Tabii", "")
+	if err != nil {
+		t.Fatalf("build Tabii endpoint: %v", err)
+	}
+	tabiiQuery, err := url.Parse(tabiiEndpoint)
+	if err != nil {
+		t.Fatalf("parse Tabii endpoint: %v", err)
+	}
+	if got := tabiiQuery.Query().Get("show_original_language"); got != "tr" {
+		t.Fatalf("Tabii original-language filter = %q, want tr", got)
+	}
+	if got := q.Get("show_original_language"); got != "" {
+		t.Fatalf("non-Tabii catalog unexpectedly has original-language filter %q", got)
 	}
 	if _, err := movieOfTheNightSearchEndpoint("tr", "../netflix", ""); err == nil {
 		t.Fatal("invalid catalog ID accepted")

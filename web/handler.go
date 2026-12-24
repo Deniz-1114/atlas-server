@@ -7595,7 +7595,7 @@ const material3HTML = `<!DOCTYPE html>
         var logo = provider.logo_url || '';
         return '<button type="button" class="m3-provider-card atlas-streaming-service-card m3-ripple-container" onclick="selectStreamingProvider(\'' + escapeHtml(provider.id) + '\')">' +
           '<div class="m3-provider-logo-box">' + (logo ? '<img class="m3-provider-logo-img" src="' + escapeHtml(logo) + '" alt="" loading="lazy">' : atlasIcon('play', 18)) + '</div>' +
-          '<div class="m3-provider-info"><div class="m3-provider-name">' + escapeHtml(provider.name || '') + '</div><div class="m3-provider-meta">' + t('Filmleri görüntüle', 'View movies') + '</div></div>' +
+          '<div class="m3-provider-info"><div class="m3-provider-name">' + escapeHtml(provider.name || '') + '</div><div class="m3-provider-meta">' + t('Abonelik filmleri', 'Subscription movies') + '</div></div>' +
           '<span aria-hidden="true" style="font-size:22px;color:var(--md-sys-color-on-surface-variant);">›</span>' +
         '</button>';
       }).join('');
@@ -7630,7 +7630,7 @@ const material3HTML = `<!DOCTYPE html>
       var logoEl = document.getElementById('streamingSelectedLogo');
       var logo = selectedStreamingProvider.logo_url || '';
       if (nameEl) nameEl.textContent = selectedStreamingProvider.name || '';
-      if (subtitleEl) subtitleEl.textContent = t('Movie of the Night kataloğundan', 'From the Movie of the Night catalogue');
+      if (subtitleEl) subtitleEl.textContent = t('Yalnızca ücretli abonelikte bulunan filmler', 'Movies included with the paid subscription only');
       if (logoEl) {
         logoEl.src = logo;
         logoEl.style.display = logo ? 'block' : 'none';
@@ -7654,7 +7654,7 @@ const material3HTML = `<!DOCTYPE html>
       if (streamingProviderLoading && !streamingMoviesLoadingMore) {
         results.innerHTML = renderMediaSkeletons(8);
       } else if (!streamingProviderMovies.length) {
-        results.innerHTML = '<div class="m3-empty-state" style="grid-column:1/-1;">' + t('Bu serviste film bulunamadı.', 'No movies found for this service.') + '</div>';
+        results.innerHTML = '<div class="m3-empty-state" style="grid-column:1/-1;">' + t('Bu servisin abonelik kataloğunda film bulunamadı.', 'No movies found in this service subscription catalog.') + '</div>';
       } else {
         results.innerHTML = streamingProviderMovies.map(function(item) {
           return item.id > 0 ? renderMediaCardItem(item) : renderMovieOfTheNightCard(item);
