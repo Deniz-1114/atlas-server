@@ -140,10 +140,14 @@ func movieOfTheNightSearchEndpoint(country, catalog, cursor string) (string, err
 	}
 	query := url.Values{}
 	query.Set("country", country)
-	query.Set("catalogs", catalog+".subscription")
-	query.Set("show_type", "movie")
 	if catalog == "tabii" {
+		// Tabii carries free as well as subscription titles, and its originals
+		// include series. Other services remain restricted to paid movies.
+		query.Set("catalogs", "tabii.subscription,tabii.free")
 		query.Set("show_original_language", "tr")
+	} else {
+		query.Set("catalogs", catalog+".subscription")
+		query.Set("show_type", "movie")
 	}
 	query.Set("series_granularity", "show")
 	query.Set("order_by", "popularity_1year")
@@ -204,9 +208,14 @@ func (show movieOfTheNightShow) toSearchResult() (TMDBSearchResult, bool) {
 	if rating > 10 {
 		rating /= 10
 	}
+	mediaType := "movie"
+	switch strings.ToLower(strings.TrimSpace(show.ShowType)) {
+	case "series", "show", "tv":
+		mediaType = "series"
+	}
 	return TMDBSearchResult{
 		ID: id, Title: title, OriginalTitle: show.OriginalTitle, Year: year,
-		Type: "movie", PosterURL: poster, BackdropURL: backdrop,
+		Type: mediaType, PosterURL: poster, BackdropURL: backdrop,
 		Overview: show.Overview, Rating: rating, Genres: genres, SourceID: sourceID,
 	}, true
 }

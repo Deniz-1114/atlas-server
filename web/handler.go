@@ -7630,7 +7630,9 @@ const material3HTML = `<!DOCTYPE html>
       var logoEl = document.getElementById('streamingSelectedLogo');
       var logo = selectedStreamingProvider.logo_url || '';
       if (nameEl) nameEl.textContent = selectedStreamingProvider.name || '';
-      if (subtitleEl) subtitleEl.textContent = t('Yalnızca ücretli abonelikte bulunan filmler', 'Movies included with the paid subscription only');
+      if (subtitleEl) subtitleEl.textContent = selectedStreamingProvider.id === 'tabii'
+        ? t('Tabii abonelik ve ücretsiz kataloğu • Türkçe içerikler', 'Tabii subscription and free catalog • Turkish-language titles')
+        : t('Yalnızca ücretli abonelikte bulunan filmler', 'Movies included with the paid subscription only');
       if (logoEl) {
         logoEl.src = logo;
         logoEl.style.display = logo ? 'block' : 'none';
@@ -7655,8 +7657,10 @@ const material3HTML = `<!DOCTYPE html>
         results.innerHTML = renderMediaSkeletons(8);
       } else if (!streamingProviderMovies.length) {
         var emptyText = streamingMoviesHasMore
-          ? t('Bu sayfada gösterilecek film yok; devam etmek için daha fazla yükleyin.', 'No eligible titles on this page; load more to continue.')
-          : t('Bu servisin abonelik kataloğunda film bulunamadı.', 'No movies found in this service subscription catalog.');
+          ? t('Bu sayfada gösterilecek içerik yok; devam etmek için daha fazla yükleyin.', 'No eligible titles on this page; load more to continue.')
+          : (selectedStreamingProvider && selectedStreamingProvider.id === 'tabii'
+            ? t('Tabii kataloğunda içerik bulunamadı.', 'No titles found in the Tabii catalog.')
+            : t('Bu servisin abonelik kataloğunda film bulunamadı.', 'No movies found in this service subscription catalog.'));
         results.innerHTML = '<div class="m3-empty-state" style="grid-column:1/-1;">' + emptyText + '</div>';
       } else {
         results.innerHTML = streamingProviderMovies.map(function(item) {
@@ -7666,14 +7670,18 @@ const material3HTML = `<!DOCTYPE html>
       if (moreWrap) moreWrap.style.display = streamingMoviesHasMore ? 'flex' : 'none';
       if (moreButton) {
         moreButton.disabled = streamingMoviesLoadingMore;
-        moreButton.innerHTML = streamingMoviesLoadingMore ? t('Yükleniyor…', 'Loading…') : '<span data-tr="Daha fazla film yükle" data-en="Load more movies">' + t('Daha fazla film yükle', 'Load more movies') + '</span>';
+        var moreLabel = selectedStreamingProvider && selectedStreamingProvider.id === 'tabii'
+          ? t('Daha fazla içerik yükle', 'Load more titles')
+          : t('Daha fazla film yükle', 'Load more movies');
+        moreButton.innerHTML = streamingMoviesLoadingMore ? t('Yükleniyor…', 'Loading…') : '<span>' + moreLabel + '</span>';
       }
     }
 
     function renderMovieOfTheNightCard(item) {
       var poster = item.poster_url || POSTER_FALLBACK;
       var title = item.title || t('Başlıksız', 'Untitled');
-      return '<div class="m3-media-card"><div class="m3-poster-box"><img class="m3-poster-img" src="' + escapeHtml(poster) + '" loading="lazy" alt="' + escapeHtml(title) + '" onerror="this.onerror=null;this.src=POSTER_FALLBACK;"><div class="m3-poster-scrim"></div><span class="m3-badge-type m3-badge-movie">Movie of the Night</span></div><div class="m3-card-body"><div><div class="m3-card-title" title="' + escapeHtml(title) + '">' + escapeHtml(title) + '</div><div class="m3-card-meta"><span>' + escapeHtml(item.year || 'N/A') + '</span></div></div></div></div>';
+      var typeLabel = item.type === 'series' ? t('Dizi', 'Series') : 'Movie of the Night';
+      return '<div class="m3-media-card"><div class="m3-poster-box"><img class="m3-poster-img" src="' + escapeHtml(poster) + '" loading="lazy" alt="' + escapeHtml(title) + '" onerror="this.onerror=null;this.src=POSTER_FALLBACK;"><div class="m3-poster-scrim"></div><span class="m3-badge-type m3-badge-movie">' + escapeHtml(typeLabel) + '</span></div><div class="m3-card-body"><div><div class="m3-card-title" title="' + escapeHtml(title) + '">' + escapeHtml(title) + '</div><div class="m3-card-meta"><span>' + escapeHtml(item.year || 'N/A') + '</span></div></div></div></div>';
     }
 
     async function renderStreamingProviderResults() {

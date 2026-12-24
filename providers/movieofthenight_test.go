@@ -38,14 +38,31 @@ func TestMovieOfTheNightSearchUsesCursorAndOnlyOneCatalog(t *testing.T) {
 	if err != nil {
 		t.Fatalf("parse Tabii endpoint: %v", err)
 	}
-	if got := tabiiQuery.Query().Get("show_original_language"); got != "tr" {
+	tabiiParams := tabiiQuery.Query()
+	if got := tabiiParams.Get("show_original_language"); got != "tr" {
 		t.Fatalf("Tabii original-language filter = %q, want tr", got)
+	}
+	if got := tabiiParams.Get("catalogs"); got != "tabii.subscription,tabii.free" {
+		t.Fatalf("Tabii catalogs = %q, want subscription and free", got)
+	}
+	if got := tabiiParams.Get("show_type"); got != "" {
+		t.Fatalf("Tabii should include movies and series, got show_type=%q", got)
 	}
 	if got := q.Get("show_original_language"); got != "" {
 		t.Fatalf("non-Tabii catalog unexpectedly has original-language filter %q", got)
 	}
 	if _, err := movieOfTheNightSearchEndpoint("tr", "../netflix", ""); err == nil {
 		t.Fatal("invalid catalog ID accepted")
+	}
+}
+
+func TestMovieOfTheNightMapsSeriesType(t *testing.T) {
+	item, ok := (movieOfTheNightShow{ID: "tabii-series", Title: "İskender", ShowType: "series"}).toSearchResult()
+	if !ok {
+		t.Fatal("series with a title should map to a result")
+	}
+	if item.Title != "İskender" || item.Type != "series" {
+		t.Fatalf("unexpected Tabii series mapping: %+v", item)
 	}
 }
 
