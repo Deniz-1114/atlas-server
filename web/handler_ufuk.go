@@ -106,72 +106,19 @@ func (h *Handler) handleTMDBWatchProviderDiscover(w http.ResponseWriter, r *http
 	_ = json.NewEncoder(w).Encode(map[string]any{"page": page, "region": region, "items": items})
 }
 
-func (h *Handler) handleProviderCatalog(w http.ResponseWriter, r *http.Request) {
-	q := r.URL.Query()
-	providerID := strings.TrimSpace(q.Get("id"))
-	if providerID == "" {
-		http.Error(w, `{"error":"missing provider id"}`, http.StatusBadRequest)
-		return
-	}
-	provider, ok := providers.GetByID(providerID)
-	if !ok {
-		http.Error(w, `{"error":"unknown provider"}`, http.StatusNotFound)
-		return
-	}
-	page, _ := strconv.Atoi(strings.TrimSpace(q.Get("page")))
-	if page <= 0 {
-		page = 1
-	}
-
-	ctx, cancel := context.WithTimeout(r.Context(), 25*time.Second)
+func (h *Handler) handleTabiiMovies(w http.ResponseWriter, r *http.Request) {
+	ctx, cancel := context.WithTimeout(r.Context(), 32*time.Second)
 	defer cancel()
-	query := strings.TrimSpace(q.Get("q"))
-	var (
-		items []providers.MediaItem
-		err   error
-	)
-	if query != "" {
-		items, err = provider.Search(ctx, query)
-	} else {
-		items, err = provider.GetCatalog(ctx, page)
-	}
+	items, err := providers.ScrapeTabiiMovies(ctx)
 	if err != nil {
-		http.Error(w, `{"error":"provider catalog unavailable"}`, http.StatusBadGateway)
+		http.Error(w, `{"error":"tabii catalogue unavailable"}`, http.StatusBadGateway)
 		return
 	}
 	_ = json.NewEncoder(w).Encode(map[string]any{
-		"provider_id": provider.ID(),
-		"provider":    provider.Name(),
-		"page":        page,
-		"items":       items,
+		"source": "https://corporate.tabii.com/catalogue",
+		"count":  len(items),
+		"items":  items,
 	})
-}
-
-func (h *Handler) handleProviderDetails(w http.ResponseWriter, r *http.Request) {
-	q := r.URL.Query()
-	providerID := strings.TrimSpace(q.Get("provider_id"))
-	mediaID := strings.TrimSpace(q.Get("id"))
-	if providerID == "" || mediaID == "" {
-		http.Error(w, `{"error":"missing provider_id or media id"}`, http.StatusBadRequest)
-		return
-	}
-	provider, ok := providers.GetByID(providerID)
-	if !ok {
-		http.Error(w, `{"error":"unknown provider"}`, http.StatusNotFound)
-		return
-	}
-	ctx, cancel := context.WithTimeout(r.Context(), 25*time.Second)
-	defer cancel()
-	detail, err := provider.GetDetails(ctx, mediaID)
-	if err != nil {
-		http.Error(w, `{"error":"provider title details unavailable"}`, http.StatusBadGateway)
-		return
-	}
-	if detail == nil {
-		http.Error(w, `{"error":"provider returned empty title details"}`, http.StatusBadGateway)
-		return
-	}
-	_ = json.NewEncoder(w).Encode(detail)
 }
 
 func (h *Handler) handleTMDBPerson(w http.ResponseWriter, r *http.Request) {

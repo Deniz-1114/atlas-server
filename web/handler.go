@@ -135,12 +135,10 @@ func (h *Handler) HandleAPI(w http.ResponseWriter, r *http.Request) {
 		h.handleLibraryRemove(w, r)
 	case path == "/library/provider" && r.Method == http.MethodPost:
 		h.handleLibraryProvider(w, r)
-	case path == "/providers/catalog" && r.Method == http.MethodGet:
-		h.handleProviderCatalog(w, r)
-	case path == "/providers/details" && r.Method == http.MethodGet:
-		h.handleProviderDetails(w, r)
 	case path == "/providers":
 		h.handleProviders(w, r)
+	case path == "/tabii/movies" && r.Method == http.MethodGet:
+		h.handleTabiiMovies(w, r)
 	case path == "/music/search" || path == "/music/resolve" || strings.HasPrefix(path, "/music/stream"):
 		h.HandleMusicAPI(w, r, path)
 	case path == "/status":
@@ -2382,7 +2380,7 @@ const material3HTML = `<!DOCTYPE html>
       outline-offset: 3px;
     }
 
-    .atlas-streaming-page[hidden], .atlas-streaming-page [hidden] { display: none !important; }
+    .atlas-streaming-page[hidden] { display: none !important; }
 
     .m3-provider-logo-box {
       width: 44px;
@@ -4424,10 +4422,10 @@ const material3HTML = `<!DOCTYPE html>
 
           <div class="m3-banner-card" style="margin-top:18px;display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;">
             <div>
-              <div class="m3-banner-title"><span data-tr="Yayın Kaynakları" data-en="Movie Sources">Yayın Kaynakları</span></div>
-              <div class="m3-banner-desc" data-tr="TMDB servislerini veya Atlas sağlayıcılarının kendi film kataloglarını keşfedin." data-en="Browse TMDB streaming services or Atlas providers' own movie catalogs.">TMDB servislerini veya Atlas sağlayıcılarının kendi film kataloglarını keşfedin.</div>
+              <div class="m3-banner-title"><span data-tr="Yayın Servisleri" data-en="Streaming Services">Yayın Servisleri</span></div>
+              <div class="m3-banner-desc" data-tr="TMDB servis kataloglarını ve Tabii'nin resmî film kataloğunu keşfedin." data-en="Browse TMDB service listings and Tabii's official movie catalogue.">TMDB servis kataloglarını ve Tabii'nin resmî film kataloğunu keşfedin.</div>
             </div>
-            <button type="button" class="m3-pill-btn primary m3-ripple-container" onclick="openStreamingServicesPage()"><span data-tr="Kaynakları Keşfet" data-en="Browse Sources">Kaynakları Keşfet</span></button>
+            <button type="button" class="m3-pill-btn primary m3-ripple-container" onclick="openStreamingServicesPage()"><span data-tr="Servisleri Keşfet" data-en="Browse Services">Servisleri Keşfet</span></button>
           </div>
 
           <!-- Discover Featured Hero (visible when search input is empty) -->
@@ -4461,13 +4459,9 @@ const material3HTML = `<!DOCTYPE html>
             <div class="m3-section-header">
               <button type="button" class="m3-pill-btn" onclick="backToDiscoverHome()"><span aria-hidden="true">←</span><span data-tr="Keşfet'e dön" data-en="Back to Discover">Keşfet'e dön</span></button>
               <div>
-                <h2 class="m3-section-title" id="streamingServicesHeading" data-tr="Kaynak Seç" data-en="Choose a Source">Kaynak Seç</h2>
-                <div class="m3-section-subtitle" id="streamingServicesSubtitle" data-tr="TMDB yayın servisleri veya Atlas film sağlayıcıları" data-en="TMDB streaming services or Atlas film providers">TMDB yayın servisleri veya Atlas film sağlayıcıları</div>
+                <h2 class="m3-section-title" data-tr="Yayın Servisi Seç" data-en="Choose a Streaming Service">Yayın Servisi Seç</h2>
+                <div class="m3-section-subtitle" data-tr="TMDB'nin servis listesi ve Tabii'nin resmî kataloğu" data-en="TMDB service listings plus Tabii's official catalogue">TMDB'nin servis listesi ve Tabii'nin resmî kataloğu</div>
               </div>
-            </div>
-            <div class="m3-chips-row" id="streamingCatalogModeTabs" style="margin:0 0 14px;">
-              <button type="button" class="m3-filter-chip active" data-source-mode="tmdb" onclick="setStreamingCatalogMode('tmdb',this)" data-tr="Yayın Servisleri" data-en="Streaming Services">Yayın Servisleri</button>
-              <button type="button" class="m3-filter-chip" data-source-mode="atlas" onclick="setStreamingCatalogMode('atlas',this)" data-tr="Atlas Film Sağlayıcıları" data-en="Atlas Film Providers">Atlas Film Sağlayıcıları</button>
             </div>
             <div class="m3-search-anchor" style="margin:0 0 18px;">
               <div class="m3-search-bar">
@@ -4480,28 +4474,18 @@ const material3HTML = `<!DOCTYPE html>
 
           <section id="streamingMoviesPage" class="atlas-streaming-page" hidden>
             <div class="m3-section-header">
-              <button type="button" class="m3-pill-btn" onclick="backToStreamingServices()"><span aria-hidden="true">←</span><span id="streamingBackToServicesLabel" data-tr="Servislere dön" data-en="Back to services">Servislere dön</span></button>
+              <button type="button" class="m3-pill-btn" onclick="backToStreamingServices()"><span aria-hidden="true">←</span><span data-tr="Servislere dön" data-en="Back to services">Servislere dön</span></button>
               <div style="display:flex;align-items:center;gap:12px;">
                 <img id="streamingSelectedLogo" alt="" style="width:44px;height:44px;object-fit:contain;border-radius:10px;">
                 <div>
                   <h2 class="m3-section-title" id="streamingSelectedName"></h2>
-                  <div class="m3-section-subtitle" id="streamingSelectedSubtitle" data-tr="Bu kaynaktaki filmler" data-en="Movies from this source">Bu kaynaktaki filmler</div>
+                  <div class="m3-section-subtitle" id="streamingSelectedSubtitle" data-tr="TMDB'nin bu servisle eşleştirdiği filmler" data-en="Movies TMDB associates with this service">TMDB'nin bu servisle eşleştirdiği filmler</div>
                 </div>
               </div>
             </div>
             <div id="streamingMovieResults" class="m3-media-grid"></div>
             <div id="streamingMoviesMoreWrap" style="display:none;justify-content:center;margin:18px 0;">
               <button type="button" id="streamingMoviesMore" class="m3-pill-btn" onclick="loadMoreStreamingProviderMovies()"><span data-tr="Daha fazla film yükle" data-en="Load more movies">Daha fazla film yükle</span></button>
-            </div>
-            <div id="atlasProviderMovieTools" hidden style="margin:0 0 16px;">
-              <div class="m3-search-bar">
-                <svg class="m3-icon" style="color:var(--md-sys-color-on-surface-variant);" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
-                <input type="search" id="atlasProviderMovieSearch" class="m3-search-input" placeholder="Bu sağlayıcıda film ara..." data-placeholder-tr="Bu sağlayıcıda film ara..." data-placeholder-en="Search this provider..." oninput="searchAtlasProviderCatalog()">
-              </div>
-            </div>
-            <div id="atlasProviderMovieResults" class="m3-media-grid" hidden></div>
-            <div id="atlasProviderMoviesMoreWrap" style="display:none;justify-content:center;margin:18px 0;">
-              <button type="button" id="atlasProviderMoviesMore" class="m3-pill-btn" onclick="loadMoreAtlasProviderCatalog()"><span data-tr="Daha fazla film yükle" data-en="Load more movies">Daha fazla film yükle</span></button>
             </div>
           </section>
         </section>
@@ -6250,14 +6234,7 @@ const material3HTML = `<!DOCTYPE html>
       var video = document.getElementById('atlasCatalogPlayerVideo');
       var status = document.getElementById('atlasCatalogPlayerStatus');
       var requestId = ++atlasCatalogRequest;
-      var streamURL;
-      if (options.providerID && options.streamID) {
-        var providerStreamParams = new URLSearchParams({ id: String(options.streamID) });
-        if (isMultiUser && authToken) providerStreamParams.set('token', authToken);
-        streamURL = '/stream/' + encodeURIComponent(options.providerID) + '?' + providerStreamParams.toString();
-      } else {
-        streamURL = buildCatalogStreamURL(item, options);
-      }
+      var streamURL = buildCatalogStreamURL(item, options);
       var episodeLabel = item.type === 'movie' ? '' : 'S' + String(options.season || 1).padStart(2, '0') + 'E' + String(options.episode || 1).padStart(2, '0');
       document.getElementById('atlasCatalogPlayerTitle').textContent = item.title + (item.year ? ' (' + item.year + ')' : '');
       document.getElementById('atlasCatalogPlayerSubtitle').textContent = episodeLabel ? t('Bölüm ', 'Episode ') + episodeLabel : t('Tarayıcı oynatıcısı', 'Browser player');
@@ -7543,22 +7520,11 @@ const material3HTML = `<!DOCTYPE html>
     }
 
     var activeProviderCat = 'all';
-    var streamingCatalogMode = 'tmdb';
     var streamingWatchProviders = [];
-    var atlasFilmProviders = [];
     var selectedStreamingProvider = null;
-    var selectedAtlasProvider = null;
     var streamingProviderRequest = 0;
-    var atlasProviderRequest = 0;
-    var atlasProviderCatalogItems = [];
-    var atlasProviderPage = 1;
-    var atlasProviderLoading = false;
-    var atlasProviderLoadingMore = false;
-    var atlasProviderHasMore = false;
-    var atlasProviderSearchTimer = null;
-    var streamingAtlasProvidersLoaded = false;
-    var streamingAtlasProvidersLoading = false;
     var streamingProviderMovies = [];
+    var streamingProviderIsTabii = false;
     var streamingProviderLoading = false;
     var streamingMoviesLoadingMore = false;
     var streamingMoviesHasMore = false;
@@ -7574,50 +7540,21 @@ const material3HTML = `<!DOCTYPE html>
 
     function openStreamingServicesPage() {
       setStreamingSubpage('services');
-      setStreamingCatalogMode(streamingCatalogMode, null);
-    }
-
-    function setStreamingCatalogMode(mode, btn) {
-      streamingCatalogMode = mode === 'atlas' ? 'atlas' : 'tmdb';
-      selectedStreamingProvider = null;
-      selectedAtlasProvider = null;
-      document.querySelectorAll('#streamingCatalogModeTabs [data-source-mode]').forEach(function(button) {
-        button.classList.toggle('active', button.getAttribute('data-source-mode') === streamingCatalogMode);
-      });
-      var heading = document.getElementById('streamingServicesHeading');
-      var search = document.getElementById('streamingProviderSearch');
-      if (heading) heading.textContent = streamingCatalogMode === 'atlas' ? t('Atlas Film Sağlayıcısı Seç', 'Choose an Atlas Film Provider') : t('Yayın Servisi Seç', 'Choose a Streaming Service');
-      if (search) {
-        search.value = '';
-        search.placeholder = streamingCatalogMode === 'atlas' ? t('Film sağlayıcısı ara...', 'Search film providers...') : t('Yayın servisi ara...', 'Search streaming services...');
-      }
-      if (streamingCatalogMode === 'atlas') {
-        if (streamingAtlasProvidersLoaded) renderStreamingServiceList();
-        else loadAtlasFilmProviders();
-      } else if (streamingWatchProvidersLoaded) {
-        renderStreamingServiceList();
-      } else {
-        loadStreamingWatchProviders();
-      }
+      if (streamingWatchProvidersLoaded) renderStreamingServiceList();
+      else loadStreamingWatchProviders();
     }
 
     function backToDiscoverHome() {
       streamingProviderRequest++;
-      atlasProviderRequest++;
       streamingProviderLoading = false;
-      atlasProviderLoading = false;
       selectedStreamingProvider = null;
-      selectedAtlasProvider = null;
       setStreamingSubpage('home');
     }
 
     function backToStreamingServices() {
       streamingProviderRequest++;
-      atlasProviderRequest++;
       streamingProviderLoading = false;
-      atlasProviderLoading = false;
       selectedStreamingProvider = null;
-      selectedAtlasProvider = null;
       setStreamingSubpage('services');
       renderStreamingServiceList();
     }
@@ -7626,39 +7563,15 @@ const material3HTML = `<!DOCTYPE html>
       var wrap = document.getElementById('streamingServiceList');
       if (!wrap) return;
       var query = ((document.getElementById('streamingProviderSearch') || {}).value || '').trim().toLowerCase();
-      if (streamingCatalogMode === 'atlas') {
-        if (!streamingAtlasProvidersLoaded && streamingAtlasProvidersLoading) {
-          wrap.innerHTML = renderMediaSkeletons(8);
-          return;
-        }
-        var atlasList = atlasFilmProviders.filter(function(provider) {
-          return !query || String(provider.title || provider.name || '').toLowerCase().indexOf(query) >= 0 || String(provider.domain || '').toLowerCase().indexOf(query) >= 0;
-        });
-        if (!atlasList.length) {
-          wrap.innerHTML = '<div class="m3-empty-state" style="grid-column:1/-1;">' + (streamingAtlasProvidersLoaded ? t('Eşleşen film sağlayıcısı bulunamadı.', 'No matching film providers.') : t('Atlas sağlayıcıları yüklenemedi.', 'Could not load Atlas providers.')) + '</div>';
-          return;
-        }
-        wrap.innerHTML = atlasList.map(function(provider) {
-          var idArg = JSON.stringify(String(provider.id)).replace(/&/g, '&amp;').replace(/"/g, '&quot;');
-          var icon = resolveProviderIconKey(provider.icon);
-          return '<button type="button" class="m3-provider-card atlas-streaming-service-card m3-ripple-container" onclick="selectAtlasProvider(' + idArg + ')">' +
-            '<div class="m3-provider-logo-box">' + atlasIcon(icon, 20) + '</div>' +
-            '<div class="m3-provider-info"><div class="m3-provider-name">' + escapeHtml(provider.title || provider.name || '') + '</div><div class="m3-provider-meta">' + escapeHtml(provider.domain || provider.id || '') + '</div></div>' +
-            '<span aria-hidden="true" style="font-size:22px;color:var(--md-sys-color-on-surface-variant);">›</span>' +
-          '</button>';
-        }).join('');
-        return;
-      }
-
+      var list = streamingWatchProviders.filter(function(provider) {
+        return !query || String(provider.name || '').toLowerCase().indexOf(query) >= 0;
+      });
       if (!streamingWatchProvidersLoaded && streamingWatchProvidersLoading) {
         wrap.innerHTML = renderMediaSkeletons(8);
         return;
       }
-      var list = streamingWatchProviders.filter(function(provider) {
-        return !query || String(provider.name || '').toLowerCase().indexOf(query) >= 0;
-      });
       if (!list.length) {
-        wrap.innerHTML = '<div class="m3-empty-state" style="grid-column:1/-1;">' + (streamingWatchProvidersLoaded ? t('Eşleşen servis bulunamadı.', 'No matching services.') : t('Yayın servisleri yüklenemedi.', 'Could not load streaming services.')) + '</div>';
+        wrap.innerHTML = '<div class="m3-empty-state" style="grid-column:1/-1;">' + t('Eşleşen servis bulunamadı.', 'No matching services.') + '</div>';
         return;
       }
       wrap.innerHTML = list.map(function(provider) {
@@ -7671,6 +7584,11 @@ const material3HTML = `<!DOCTYPE html>
       }).join('');
     }
 
+    function ensureTabiiStreamingProvider() {
+      var hasTabii = streamingWatchProviders.some(function(provider) { return String(provider.name || '').toLowerCase().indexOf('tabii') >= 0; });
+      if (!hasTabii) streamingWatchProviders.push({ id: -1, name: 'Tabii', logo_path: '' });
+    }
+
     async function loadStreamingWatchProviders() {
       if (streamingWatchProvidersLoaded || streamingWatchProvidersLoading) return;
       streamingWatchProvidersLoading = true;
@@ -7680,60 +7598,33 @@ const material3HTML = `<!DOCTYPE html>
         if (!response.ok) throw new Error('status ' + response.status);
         var data = await response.json();
         streamingWatchProviders = Array.isArray(data.items) ? data.items : [];
+        ensureTabiiStreamingProvider();
         streamingWatchProvidersLoaded = true;
-        if (streamingCatalogMode === 'tmdb') renderStreamingServiceList();
+        renderStreamingServiceList();
       } catch (e) {
-        if (streamingCatalogMode === 'tmdb') {
-          var wrap = document.getElementById('streamingServiceList');
-          if (wrap) wrap.innerHTML = '<div class="m3-empty-state" style="grid-column:1/-1;">' + t('Yayın servisleri yüklenemedi.', 'Could not load streaming services.') + '</div>';
-        }
+        ensureTabiiStreamingProvider();
       } finally {
         streamingWatchProvidersLoading = false;
-      }
-    }
-
-    async function loadAtlasFilmProviders() {
-      if (streamingAtlasProvidersLoaded || streamingAtlasProvidersLoading) return;
-      streamingAtlasProvidersLoading = true;
-      renderStreamingServiceList();
-      try {
-        var response = await fetch('/api/providers', { headers: authHeaders() });
-        if (!response.ok) throw new Error('status ' + response.status);
-        var data = await response.json();
-        atlasFilmProviders = (Array.isArray(data) ? data : []).filter(function(provider) { return String(provider.category || '').toLowerCase() === 'film'; });
-        streamingAtlasProvidersLoaded = true;
-        if (streamingCatalogMode === 'atlas') renderStreamingServiceList();
-      } catch (e) {
-        if (streamingCatalogMode === 'atlas') {
-          var wrap = document.getElementById('streamingServiceList');
-          if (wrap) wrap.innerHTML = '<div class="m3-empty-state" style="grid-column:1/-1;">' + t('Atlas film sağlayıcıları yüklenemedi.', 'Could not load Atlas film providers.') + '</div>';
-        }
-      } finally {
-        streamingAtlasProvidersLoading = false;
+        if (!streamingWatchProvidersLoaded) renderStreamingServiceList();
       }
     }
 
     function selectStreamingProvider(providerID) {
       selectedStreamingProvider = streamingWatchProviders.find(function(provider) { return provider.id === providerID; }) || null;
       if (!selectedStreamingProvider) return;
-      selectedAtlasProvider = null;
+      streamingProviderIsTabii = String(selectedStreamingProvider.name || '').toLowerCase().indexOf('tabii') >= 0;
       var nameEl = document.getElementById('streamingSelectedName');
       var subtitleEl = document.getElementById('streamingSelectedSubtitle');
-      var backLabel = document.getElementById('streamingBackToServicesLabel');
       var logoEl = document.getElementById('streamingSelectedLogo');
       var logo = selectedStreamingProvider.logo_path ? 'https://image.tmdb.org/t/p/w92' + selectedStreamingProvider.logo_path : '';
-      if (backLabel) backLabel.textContent = t('Servislere dön', 'Back to services');
       if (nameEl) nameEl.textContent = selectedStreamingProvider.name || '';
-      if (subtitleEl) subtitleEl.textContent = t('TMDB bu servisteki filmleri listeliyor', 'Movies TMDB lists for this service');
+      if (subtitleEl) subtitleEl.textContent = streamingProviderIsTabii
+        ? t('Resmi tabii.com katalog sayfasından', 'From tabii.com official catalogue')
+        : t('TMDB\'nin bu servisle eşleştirdiği filmler', 'Movies TMDB associates with this service');
       if (logoEl) {
         logoEl.src = logo;
         logoEl.style.display = logo ? 'block' : 'none';
       }
-      document.getElementById('streamingMovieResults').hidden = false;
-      document.getElementById('streamingMoviesMoreWrap').style.display = 'none';
-      document.getElementById('atlasProviderMovieTools').hidden = true;
-      document.getElementById('atlasProviderMovieResults').hidden = true;
-      document.getElementById('atlasProviderMoviesMoreWrap').style.display = 'none';
       streamingProviderRequest++;
       streamingProviderMovies = [];
       streamingProviderLoading = true;
@@ -7745,136 +7636,6 @@ const material3HTML = `<!DOCTYPE html>
       renderStreamingProviderResults();
     }
 
-    function selectAtlasProvider(providerID) {
-      selectedAtlasProvider = atlasFilmProviders.find(function(provider) { return String(provider.id) === String(providerID); }) || null;
-      if (!selectedAtlasProvider) return;
-      selectedStreamingProvider = null;
-      var nameEl = document.getElementById('streamingSelectedName');
-      var subtitleEl = document.getElementById('streamingSelectedSubtitle');
-      var backLabel = document.getElementById('streamingBackToServicesLabel');
-      var logoEl = document.getElementById('streamingSelectedLogo');
-      if (backLabel) backLabel.textContent = t('Kaynaklara dön', 'Back to sources');
-      if (nameEl) nameEl.textContent = selectedAtlasProvider.title || selectedAtlasProvider.name || '';
-      if (subtitleEl) subtitleEl.textContent = t('Atlas sağlayıcı kataloğu', 'Atlas provider catalog');
-      if (logoEl) logoEl.style.display = 'none';
-      document.getElementById('streamingMovieResults').hidden = true;
-      document.getElementById('streamingMoviesMoreWrap').style.display = 'none';
-      document.getElementById('atlasProviderMovieTools').hidden = false;
-      document.getElementById('atlasProviderMovieResults').hidden = false;
-      document.getElementById('atlasProviderMovieSearch').value = '';
-      atlasProviderRequest++;
-      atlasProviderCatalogItems = [];
-      atlasProviderPage = 1;
-      atlasProviderHasMore = false;
-      atlasProviderSearchQueryActive = false;
-      atlasProviderLoading = true;
-      atlasProviderLoadingMore = false;
-      setStreamingSubpage('movies');
-      renderAtlasProviderCatalog();
-      loadAtlasProviderCatalogPage(1, false, '');
-    }
-
-    function renderAtlasProviderCatalog() {
-      var results = document.getElementById('atlasProviderMovieResults');
-      var moreWrap = document.getElementById('atlasProviderMoviesMoreWrap');
-      var moreButton = document.getElementById('atlasProviderMoviesMore');
-      if (!results) return;
-      if (atlasProviderLoading && !atlasProviderLoadingMore) {
-        results.innerHTML = renderMediaSkeletons(8);
-      } else if (!atlasProviderCatalogItems.length) {
-        results.innerHTML = '<div class="m3-empty-state" style="grid-column:1/-1;">' + t('Bu sağlayıcıda film bulunamadı.', 'No movies found for this provider.') + '</div>';
-      } else {
-        results.innerHTML = atlasProviderCatalogItems.map(function(item, index) {
-          var poster = item.poster_url || POSTER_FALLBACK;
-          var title = item.title || t('Başlıksız', 'Untitled');
-          return '<div class="m3-media-card">' +
-            '<div class="m3-poster-box"><img class="m3-poster-img" src="' + escapeHtml(poster) + '" loading="lazy" alt="' + escapeHtml(title) + '" onerror="this.onerror=null;this.src=POSTER_FALLBACK;"><div class="m3-poster-scrim"></div><span class="m3-badge-type m3-badge-movie">' + t('Sağlayıcı', 'Source') + '</span></div>' +
-            '<div class="m3-card-body"><div><div class="m3-card-title" title="' + escapeHtml(title) + '">' + escapeHtml(title) + '</div><div class="m3-card-meta"><span>' + escapeHtml(item.year || '') + '</span></div></div>' +
-            '<button type="button" class="m3-card-btn add-btn m3-ripple-container" onclick="openAtlasProviderTitle(' + index + ')">' + atlasIcon('play', 15) + '<span>' + t('Oynat', 'Play') + '</span></button></div>' +
-          '</div>';
-        }).join('');
-      }
-      if (moreWrap) moreWrap.style.display = atlasProviderHasMore && !atlasProviderSearchQueryActive ? 'flex' : 'none';
-      if (moreButton) {
-        moreButton.disabled = atlasProviderLoadingMore;
-        moreButton.innerHTML = atlasProviderLoadingMore ? t('Yükleniyor…', 'Loading…') : '<span data-tr="Daha fazla film yükle" data-en="Load more movies">' + t('Daha fazla film yükle', 'Load more movies') + '</span>';
-      }
-    }
-
-    var atlasProviderSearchQueryActive = false;
-
-    async function loadAtlasProviderCatalogPage(page, append, query) {
-      if (!selectedAtlasProvider) return;
-      var requestID = ++atlasProviderRequest;
-      var providerID = selectedAtlasProvider.id;
-      atlasProviderLoading = !append;
-      atlasProviderLoadingMore = !!append;
-      renderAtlasProviderCatalog();
-      var params = new URLSearchParams({ id: String(providerID), page: String(page || 1) });
-      if (query) params.set('q', query);
-      try {
-        var response = await fetch('/api/providers/catalog?' + params.toString(), { headers: authHeaders() });
-        if (!response.ok) throw new Error('status ' + response.status);
-        var data = await response.json();
-        if (requestID !== atlasProviderRequest || !selectedAtlasProvider || String(selectedAtlasProvider.id) !== String(providerID)) return;
-        var items = Array.isArray(data.items) ? data.items : [];
-        atlasProviderCatalogItems = append ? atlasProviderCatalogItems.concat(items) : items;
-        atlasProviderPage = Number(data.page) || Number(page) || 1;
-        atlasProviderSearchQueryActive = !!query;
-        atlasProviderHasMore = !query && items.length > 0;
-        atlasProviderLoading = false;
-        atlasProviderLoadingMore = false;
-        renderAtlasProviderCatalog();
-      } catch (e) {
-        if (requestID !== atlasProviderRequest) return;
-        atlasProviderLoading = false;
-        atlasProviderLoadingMore = false;
-        atlasProviderHasMore = false;
-        var results = document.getElementById('atlasProviderMovieResults');
-        if (results) results.innerHTML = '<div class="m3-empty-state" style="grid-column:1/-1;">' + t('Katalog yüklenemedi. Sağlayıcı geçici olarak yanıt vermiyor olabilir.', 'Catalog could not load. The provider may be temporarily unavailable.') + '</div>';
-        renderAtlasProviderCatalog();
-      }
-    }
-
-    function searchAtlasProviderCatalog() {
-      clearTimeout(atlasProviderSearchTimer);
-      var query = ((document.getElementById('atlasProviderMovieSearch') || {}).value || '').trim();
-      atlasProviderSearchTimer = setTimeout(function() {
-        atlasProviderCatalogItems = [];
-        atlasProviderPage = 1;
-        atlasProviderHasMore = false;
-        loadAtlasProviderCatalogPage(1, false, query);
-      }, 280);
-    }
-
-    function loadMoreAtlasProviderCatalog() {
-      if (!atlasProviderHasMore || atlasProviderLoading || atlasProviderLoadingMore || atlasProviderSearchQueryActive) return;
-      loadAtlasProviderCatalogPage(atlasProviderPage + 1, true, '');
-    }
-
-    async function openAtlasProviderTitle(index) {
-      if (!selectedAtlasProvider) return;
-      var item = atlasProviderCatalogItems[index];
-      if (!item) return;
-      showToast(t('Başlık ayrıntıları ve akış hazırlanıyor…', 'Loading title details and stream…'), 'bolt');
-      try {
-        var providerID = selectedAtlasProvider.id;
-        var params = new URLSearchParams({ provider_id: String(providerID), id: String(item.id || '') });
-        var response = await fetch('/api/providers/details?' + params.toString(), { headers: authHeaders() });
-        if (!response.ok) throw new Error('status ' + response.status);
-        var detail = await response.json();
-        if (!selectedAtlasProvider || String(selectedAtlasProvider.id) !== String(providerID)) return;
-        var streamID = detail.stream_id || detail.id || item.id;
-        openAtlasCatalogPlayer({
-          title: detail.title || item.title || '',
-          type: detail.type || item.type || 'movie',
-          year: detail.year || item.year || ''
-        }, { providerID: providerID, streamID: streamID });
-      } catch (e) {
-        showToast(t('Başlık açılamadı. Sağlayıcı kaynağını kontrol edin.', 'Could not open title. Check the provider source.'), 'error');
-      }
-    }
-
     function renderStreamingProviderMovies() {
       var results = document.getElementById('streamingMovieResults');
       var moreWrap = document.getElementById('streamingMoviesMoreWrap');
@@ -7883,9 +7644,9 @@ const material3HTML = `<!DOCTYPE html>
       if (streamingProviderLoading && !streamingMoviesLoadingMore) {
         results.innerHTML = renderMediaSkeletons(8);
       } else if (!streamingProviderMovies.length) {
-        results.innerHTML = '<div class="m3-empty-state" style="grid-column:1/-1;">' + t('Bu serviste film bulunamadı.', 'No movies found for this service.') + '</div>';
+        results.innerHTML = '<div class="m3-empty-state" style="grid-column:1/-1;">' + (streamingProviderIsTabii ? t('Tabii kataloğunda film bulunamadı.', 'No movies found in the Tabii catalogue.') : t('Bu serviste film bulunamadı.', 'No movies found for this service.')) + '</div>';
       } else {
-        results.innerHTML = streamingProviderMovies.map(renderMediaCardItem).join('');
+        results.innerHTML = streamingProviderMovies.map(streamingProviderIsTabii ? renderTabiiMovieCard : renderMediaCardItem).join('');
       }
       if (moreWrap) moreWrap.style.display = streamingMoviesHasMore ? 'flex' : 'none';
       if (moreButton) {
@@ -7894,18 +7655,31 @@ const material3HTML = `<!DOCTYPE html>
       }
     }
 
+    function renderTabiiMovieCard(item) {
+      var poster = item.poster_url || POSTER_FALLBACK;
+      var title = item.title || t('Başlıksız', 'Untitled');
+      var url = item.url || 'https://corporate.tabii.com/catalogue';
+      return '<a class="m3-media-card" href="' + escapeHtml(url) + '" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit;">' +
+        '<div class="m3-poster-box"><img class="m3-poster-img" src="' + escapeHtml(poster) + '" loading="lazy" alt="' + escapeHtml(title) + '" onerror="this.onerror=null;this.src=POSTER_FALLBACK;"><div class="m3-poster-scrim"></div><span class="m3-badge-type m3-badge-movie">Tabii</span></div>' +
+        '<div class="m3-card-body"><div><div class="m3-card-title" title="' + escapeHtml(title) + '">' + escapeHtml(title) + '</div><div class="m3-card-meta"><span>' + escapeHtml(item.year || '') + '</span></div></div><span aria-hidden="true">↗</span></div>' +
+      '</a>';
+    }
+
     async function renderStreamingProviderResults() {
       var requestID = ++streamingProviderRequest;
       if (!selectedStreamingProvider) return;
       streamingProviderLoading = true;
       renderStreamingProviderMovies();
       try {
-        var response = await fetch('/api/tmdb/watch/providers/discover?provider_id=' + encodeURIComponent(selectedStreamingProvider.id) + '&region=TR&page=1', { headers: authHeaders() });
+        var catalogURL = streamingProviderIsTabii
+          ? '/api/tabii/movies'
+          : '/api/tmdb/watch/providers/discover?provider_id=' + encodeURIComponent(selectedStreamingProvider.id) + '&region=TR&page=1';
+        var response = await fetch(catalogURL, { headers: authHeaders() });
         if (!response.ok) throw new Error('status ' + response.status);
         var data = await response.json();
         if (requestID !== streamingProviderRequest) return;
         streamingProviderMovies = Array.isArray(data.items) ? data.items : [];
-        streamingMoviesHasMore = streamingProviderMovies.length >= 20;
+        streamingMoviesHasMore = !streamingProviderIsTabii && streamingProviderMovies.length >= 20;
         streamingMoviePage = 1;
         streamingProviderLoading = false;
         renderStreamingProviderMovies();
@@ -7918,7 +7692,7 @@ const material3HTML = `<!DOCTYPE html>
     }
 
     async function loadMoreStreamingProviderMovies() {
-      if (!selectedStreamingProvider || streamingMoviesLoadingMore || streamingProviderLoading) return;
+      if (!selectedStreamingProvider || streamingProviderIsTabii || streamingMoviesLoadingMore || streamingProviderLoading) return;
       var requestID = streamingProviderRequest;
       var providerID = selectedStreamingProvider.id;
       var nextPage = streamingMoviePage + 1;
