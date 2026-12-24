@@ -221,6 +221,10 @@ func (h *Handler) HandleAPI(w http.ResponseWriter, r *http.Request) {
 		h.handleTMDBSeason(w, r)
 	case path == "/tmdb/discover" && r.Method == http.MethodGet:
 		h.handleTMDBDiscover(w, r)
+	case path == "/tmdb/watch/providers" && r.Method == http.MethodGet:
+		h.handleTMDBWatchProviders(w, r)
+	case path == "/tmdb/watch/providers/discover" && r.Method == http.MethodGet:
+		h.handleTMDBWatchProviderDiscover(w, r)
 	case path == "/tmdb/person" && r.Method == http.MethodGet:
 		h.handleTMDBPerson(w, r)
 	default:
@@ -4745,6 +4749,21 @@ const material3HTML = `<!DOCTYPE html>
         <!-- TAB 5: PROVIDERS -->
         <section id="tab-providers" class="m3-tab-pane">
           <div class="m3-section-header">
+            <div>
+              <h2 class="m3-section-title" data-tr="Yayın Servisine Göre Filmler" data-en="Movies by Streaming Service">Yayın Servisine Göre Filmler</h2>
+              <div class="m3-section-subtitle" data-tr="Bölgenizdeki Netflix, Prime Video, Disney+ ve diğer servislerde bulunan filmleri keşfedin." data-en="Browse movies available on Netflix, Prime Video, Disney+, and other services in your region.">Bölgenizdeki Netflix, Prime Video, Disney+ ve diğer servislerde bulunan filmleri keşfedin.</div>
+            </div>
+          </div>
+          <div class="m3-search-anchor" style="margin-top:0;margin-bottom:14px;">
+            <div class="m3-search-bar">
+              <svg class="m3-icon" style="color:var(--md-sys-color-on-surface-variant);" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+              <input type="search" id="streamingProviderSearch" class="m3-search-input" placeholder="Yayın servisi ara..." data-placeholder-tr="Yayın servisi ara..." data-placeholder-en="Search streaming services..." oninput="renderStreamingProviderChips()">
+            </div>
+            <div class="m3-chips-row" id="streamingProviderChips" style="overflow-x:auto;flex-wrap:nowrap;padding-bottom:4px;"></div>
+          </div>
+          <div id="streamingProviderResults" class="m3-media-grid" style="margin-bottom:30px;"></div>
+
+          <div class="m3-section-header">
             <h2 class="m3-section-title" id="providersHeading" data-tr="Kayıtlı Sağlayıcı Motorları" data-en="Registered Provider Engines">Kayıtlı Sağlayıcı Motorları</h2>
             <span class="m3-section-subtitle" data-tr="Atlas Akıllı Çözücü Aktif" data-en="Atlas Smart Resolver Active">Atlas Akıllı Çözücü Aktif</span>
           </div>
@@ -5356,6 +5375,7 @@ const material3HTML = `<!DOCTYPE html>
     let ytSearchMode = false;
     let ytHlsPlayer = null;
     let ytStreamRequest = 0;
+    let ytItemsRequest = 0;
     let ytPlayingIndex = -1;
     let ytPlaybackFromChannel = false;
     let ytChannelItems = [];
@@ -6443,6 +6463,7 @@ const material3HTML = `<!DOCTYPE html>
     function ytSelectProfile(index) {
       var profile = ytProfiles[index];
       if (!profile) return;
+      ++ytItemsRequest;
       ytProfileId = profile.id;
       localStorage.setItem(ytUserProfileKey(), ytProfileId);
       ytSearchMode = false;
@@ -6484,20 +6505,33 @@ const material3HTML = `<!DOCTYPE html>
 
     function ytLoadView() {
       if (ytSearchMode) return;
+      var requestID = ++ytItemsRequest;
       ytSetStatus(t('Yükleniyor…', 'Loading…'));
       var path = 'library?profile=' + encodeURIComponent(ytProfileId) + '&kind=' + encodeURIComponent(ytView);
-      return ytApi(path).then(ytRender).catch(function(error) { ytSetStatus(error.message, true); });
+      return ytApi(path).then(function(items) {
+        if (requestID !== ytItemsRequest || ytSearchMode) return;
+        ytRender(items);
+      }).catch(function(error) {
+        if (requestID === ytItemsRequest && !ytSearchMode) ytSetStatus(error.message, true);
+      });
     }
 
     function ytSearch(event) {
       event.preventDefault();
       if (!document.getElementById('ytWatchPage').hidden) ytClosePlayer();
+      if (!document.getElementById('ytChannelPage').hidden) ytCloseChannelPage();
       var query = document.getElementById('ytSearchInput').value.trim();
       if (!query) return;
       ytSearchMode = true;
+      var requestID = ++ytItemsRequest;
       document.querySelectorAll('#ytViewFilters [data-yt-view]').forEach(function(item) { item.classList.remove('active'); });
       ytSetStatus(t('Aranıyor…', 'Searching…'));
-      ytApi('search?q=' + encodeURIComponent(query)).then(ytRender).catch(function(error) { ytSetStatus(error.message, true); });
+      ytApi('search?q=' + encodeURIComponent(query)).then(function(items) {
+        if (requestID !== ytItemsRequest || !ytSearchMode) return;
+        ytRender(items);
+      }).catch(function(error) {
+        if (requestID === ytItemsRequest && ytSearchMode) ytSetStatus(error.message, true);
+      });
     }
 
     function ytRender(items) {
@@ -6575,6 +6609,7 @@ const material3HTML = `<!DOCTYPE html>
 
     function ytOpenChannel(channelID, channelName, channelThumbnail) {
       if (!/^UC[A-Za-z0-9_-]{22}$/.test(channelID || '')) return;
+      ++ytItemsRequest;
       if (ytChannelInfo && ytChannelInfo.id === channelID && (!document.getElementById('ytChannelPage').hidden || ytPlaybackFromChannel)) {
         if (ytPlaybackFromChannel) ytClosePlayer();
         return;
@@ -6737,7 +6772,9 @@ const material3HTML = `<!DOCTYPE html>
       var video = ytItems[index];
       if (!video) return;
       ytPlayingIndex = index;
-      ytPlaybackFromChannel = !document.getElementById('ytChannelPage').hidden;
+      if (document.getElementById('ytWatchPage').hidden) {
+        ytPlaybackFromChannel = !document.getElementById('ytChannelPage').hidden;
+      }
       var playingChannel = video.channel || 'YouTube';
       document.getElementById('ytPlayingChannel').textContent = playingChannel;
       document.getElementById('ytPlayingChannelAvatar').outerHTML = ytChannelAvatarMarkup(playingChannel, video.channel_thumbnail, 'ytPlayingChannelAvatar', 'ytOpenChannelFromVideo(ytPlayingIndex)');
@@ -6767,6 +6804,7 @@ const material3HTML = `<!DOCTYPE html>
       status.textContent = t('YouTube akışı hazırlanıyor…', 'Resolving YouTube stream…');
       document.getElementById('ytPlayingTitle').textContent = video.title || 'YouTube';
       document.getElementById('ytWatchPage').hidden = false;
+      document.getElementById('ytChannelPage').hidden = true;
       document.getElementById('ytResults').hidden = true;
       document.getElementById('ytEmpty').hidden = true;
       document.querySelector('.atlas-yt-toolbar').hidden = true;
@@ -6811,7 +6849,7 @@ const material3HTML = `<!DOCTYPE html>
       var returnToChannel = ytPlaybackFromChannel;
       ytPlaybackFromChannel = false;
       document.getElementById('ytWatchPage').hidden = true;
-      document.getElementById('ytChannelPage').hidden = returnToChannel;
+      document.getElementById('ytChannelPage').hidden = !returnToChannel;
       document.getElementById('ytResults').hidden = returnToChannel;
       document.getElementById('ytEmpty').hidden = returnToChannel || ytItems.length > 0;
       document.querySelector('.atlas-yt-toolbar').hidden = returnToChannel;
@@ -7436,6 +7474,72 @@ const material3HTML = `<!DOCTYPE html>
     }
 
     var activeProviderCat = 'all';
+    var streamingWatchProviders = [];
+    var selectedStreamingProvider = null;
+    var streamingProviderRequest = 0;
+
+    function renderStreamingProviderChips() {
+      var wrap = document.getElementById('streamingProviderChips');
+      if (!wrap) return;
+      var query = ((document.getElementById('streamingProviderSearch') || {}).value || '').trim().toLowerCase();
+      var list = streamingWatchProviders.filter(function(provider) {
+        return !query || String(provider.name || '').toLowerCase().indexOf(query) >= 0;
+      });
+      var html = '<button type="button" class="m3-filter-chip ' + (!selectedStreamingProvider ? 'active' : '') + '" onclick="selectStreamingProvider(null)"><span>' + t('Bir servis seçin', 'Choose a service') + '</span></button>';
+      list.forEach(function(provider) {
+        var logo = provider.logo_path ? 'https://image.tmdb.org/t/p/w92' + provider.logo_path : '';
+        html += '<button type="button" class="m3-filter-chip m3-ripple-container ' + (selectedStreamingProvider && selectedStreamingProvider.id === provider.id ? 'active' : '') + '" onclick="selectStreamingProvider(' + Number(provider.id) + ')">' +
+          (logo ? '<img src="' + escapeHtml(logo) + '" alt="" loading="lazy" style="width:22px;height:22px;object-fit:cover;border-radius:5px;margin-right:6px;vertical-align:middle;">' : '') +
+          '<span>' + escapeHtml(provider.name || '') + '</span></button>';
+      });
+      wrap.innerHTML = html;
+    }
+
+    async function loadStreamingWatchProviders() {
+      var results = document.getElementById('streamingProviderResults');
+      if (results) results.innerHTML = '<div class="m3-empty-state" style="grid-column:1/-1;">' + t('Yayın servisleri yükleniyor…', 'Loading streaming services…') + '</div>';
+      try {
+        var response = await fetch('/api/tmdb/watch/providers?region=TR', { headers: authHeaders() });
+        if (!response.ok) throw new Error('status ' + response.status);
+        var data = await response.json();
+        streamingWatchProviders = Array.isArray(data.items) ? data.items : [];
+        renderStreamingProviderChips();
+        renderStreamingProviderResults();
+      } catch (e) {
+        if (results) results.innerHTML = '<div class="m3-empty-state" style="grid-column:1/-1;">' + t('Yayın servisleri yüklenemedi.', 'Could not load streaming services.') + '</div>';
+      }
+    }
+
+    async function selectStreamingProvider(providerID) {
+      selectedStreamingProvider = providerID ? streamingWatchProviders.find(function(p) { return p.id === providerID; }) || null : null;
+      renderStreamingProviderChips();
+      renderStreamingProviderResults();
+    }
+
+    async function renderStreamingProviderResults() {
+      var results = document.getElementById('streamingProviderResults');
+      if (!results) return;
+      var requestID = ++streamingProviderRequest;
+      if (!selectedStreamingProvider) {
+        results.innerHTML = '<div class="m3-empty-state" style="grid-column:1/-1;">' + t('Servis seçerek o platformdaki filmleri görün.', 'Choose a service to see movies available on that platform.') + '</div>';
+        return;
+      }
+      results.innerHTML = renderMediaSkeletons(6);
+      try {
+        var response = await fetch('/api/tmdb/watch/providers/discover?provider_id=' + encodeURIComponent(selectedStreamingProvider.id) + '&region=TR', { headers: authHeaders() });
+        if (!response.ok) throw new Error('status ' + response.status);
+        var data = await response.json();
+        if (requestID !== streamingProviderRequest) return;
+        var items = Array.isArray(data.items) ? data.items : [];
+        if (!items.length) {
+          results.innerHTML = '<div class="m3-empty-state" style="grid-column:1/-1;">' + t('Bu servis için film bulunamadı.', 'No movies found for this service.') + '</div>';
+          return;
+        }
+        results.innerHTML = items.map(renderMediaCardItem).join('');
+      } catch (e) {
+        if (requestID === streamingProviderRequest) results.innerHTML = '<div class="m3-empty-state" style="grid-column:1/-1;">' + t('Filmler yüklenemedi. Lütfen tekrar deneyin.', 'Could not load movies. Please try again.') + '</div>';
+      }
+    }
 
     function renderProviderCatChips() {
       var wrap = document.getElementById('providerCatChips');
@@ -7518,6 +7622,7 @@ const material3HTML = `<!DOCTYPE html>
     }
 
     async function loadProviders() {
+      loadStreamingWatchProviders();
       const grid = document.getElementById('providersGrid');
       if (!providerList.length) {
         grid.innerHTML = renderLiveSkeletons(9);

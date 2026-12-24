@@ -78,6 +78,32 @@ func (h *Handler) handleTMDBDiscover(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+func (h *Handler) handleTMDBWatchProviders(w http.ResponseWriter, r *http.Request) {
+	region := strings.TrimSpace(r.URL.Query().Get("region"))
+	items, err := providers.GetTMDBWatchProviders(r.Context(), region)
+	if err != nil {
+		http.Error(w, `{"error":"watch providers unavailable"}`, http.StatusBadGateway)
+		return
+	}
+	_ = json.NewEncoder(w).Encode(map[string]any{"region": region, "items": items})
+}
+
+func (h *Handler) handleTMDBWatchProviderDiscover(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query()
+	providerID, err := strconv.Atoi(strings.TrimSpace(q.Get("provider_id")))
+	if err != nil || providerID <= 0 {
+		http.Error(w, `{"error":"invalid provider_id"}`, http.StatusBadRequest)
+		return
+	}
+	page, _ := strconv.Atoi(strings.TrimSpace(q.Get("page")))
+	if page <= 0 {
+		page = 1
+	}
+	region := strings.TrimSpace(q.Get("region"))
+	items := providers.DiscoverTMDBMoviesByWatchProvider(r.Context(), providerID, page, region)
+	_ = json.NewEncoder(w).Encode(map[string]any{"page": page, "region": region, "items": items})
+}
+
 func (h *Handler) handleTMDBPerson(w http.ResponseWriter, r *http.Request) {
 	personID, err := strconv.Atoi(strings.TrimSpace(r.URL.Query().Get("id")))
 	if err != nil || personID <= 0 {

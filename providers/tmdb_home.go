@@ -578,6 +578,69 @@ func GetTMDBDetails(ctx context.Context, mediaType string, tmdbID int) (*TMDBFul
 	return det, nil
 }
 
+// TMDBWatchProvider describes a streaming service that has movie availability in a region.
+type TMDBWatchProvider struct {
+	ID       int    `json:"id"`
+	Name     string `json:"name"`
+	LogoPath string `json:"logo_path,omitempty"`
+}
+
+func normalizeTMDBRegion(region string) string {
+	region = strings.ToUpper(strings.TrimSpace(region))
+	if len(region) == 2 && region[0] >= 'A' && region[0] <= 'Z' && region[1] >= 'A' && region[1] <= 'Z' {
+		return region
+	}
+	return "TR"
+}
+
+var (
+	tmdbWatchProvidersMu sync.Mutex
+	tmdbWatchProvidersCache = make(map[string]struct {
+		items     []TMDBWatchProvider
+		expiresAt time.Time
+	})
+)
+
+// GetTMDBWatchProviders returns movie streaming services available in the requested region.
+func GetTMDBWatchProviders(ctx context.Context, region string) ([]TMDBWatchProvider, error) {
+	region = normalizeTMDBRegion(region)
+	tmdbWatchProvidersMu.Lock()
+	if cached, ok := tmdbWatchProvidersCache[region]; ok && time.Now().Before(cached.expiresAt) {
+		items := append([]TMDBWatchProvider(nil), cached.items...)
+		tmdbWatchProvidersMu.Unlock()
+		return items, nil
+	}
+	tmdbWatchProvidersMu.Unlock()
+
+	u := fmt.Sprintf("https://api.themoviedb.org/3/watch/providers/movie?api_key=%s&language=tr-TR&watch_region=%s", config.DefaultTMDBAPIKey, region)
+	var res struct {
+		Results []TMDBWatchProvider `json:"results"`
+	}
+	if err := FetchJSON(ctx, u, nil, &res); err != nil {
+		return nil, err
+	}
+	tmdbWatchProvidersMu.Lock()
+	tmdbWatchProvidersCache[region] = struct {
+		items     []TMDBWatchProvider
+		expiresAt time.Time
+	}{items: append([]TMDBWatchProvider(nil), res.Results...), expiresAt: time.Now().Add(12 * time.Hour)}
+	tmdbWatchProvidersMu.Unlock()
+	return res.Results, nil
+}
+
+// DiscoverTMDBMoviesByWatchProvider returns movies available from a streaming service in a region.
+func DiscoverTMDBMoviesByWatchProvider(ctx context.Context, providerID, page int, region string) []TMDBSearchResult {
+	if providerID <= 0 {
+		return nil
+	}
+	if page <= 0 {
+		page = 1
+	}
+	region = normalizeTMDBRegion(region)
+	path := fmt.Sprintf("/discover/movie?with_watch_providers=%d&watch_region=%s&with_watch_monetization_types=flatrate%%7Cfree%%7Cads&sort_by=popularity.desc&page=%d", providerID, region, page)
+	return fetchTMDBList(ctx, path, "movie")
+}
+
 // DiscoverTMDBCatalog returns a paginated list of TMDB titles for category carousels or genre discovery.
 func DiscoverTMDBCatalog(ctx context.Context, category, mediaType string, genreID, page int) []TMDBSearchResult {
 	if page <= 0 {
