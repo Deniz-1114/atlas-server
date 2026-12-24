@@ -585,6 +585,16 @@ type TMDBWatchProvider struct {
 	LogoPath string `json:"logo_path,omitempty"`
 }
 
+type tmdbWatchProviderRaw struct {
+	ProviderID   int    `json:"provider_id"`
+	ProviderName string `json:"provider_name"`
+	LogoPath     string `json:"logo_path,omitempty"`
+}
+
+func (raw tmdbWatchProviderRaw) toTMDBWatchProvider() TMDBWatchProvider {
+	return TMDBWatchProvider{ID: raw.ProviderID, Name: raw.ProviderName, LogoPath: raw.LogoPath}
+}
+
 func normalizeTMDBRegion(region string) string {
 	region = strings.ToUpper(strings.TrimSpace(region))
 	if len(region) == 2 && region[0] >= 'A' && region[0] <= 'Z' && region[1] >= 'A' && region[1] <= 'Z' {
@@ -614,18 +624,25 @@ func GetTMDBWatchProviders(ctx context.Context, region string) ([]TMDBWatchProvi
 
 	u := fmt.Sprintf("https://api.themoviedb.org/3/watch/providers/movie?api_key=%s&language=tr-TR&watch_region=%s", config.DefaultTMDBAPIKey, region)
 	var res struct {
-		Results []TMDBWatchProvider `json:"results"`
+		Results []tmdbWatchProviderRaw `json:"results"`
 	}
 	if err := FetchJSON(ctx, u, nil, &res); err != nil {
 		return nil, err
+	}
+	items := make([]TMDBWatchProvider, 0, len(res.Results))
+	for _, raw := range res.Results {
+		if raw.ProviderID <= 0 || strings.TrimSpace(raw.ProviderName) == "" {
+			continue
+		}
+		items = append(items, raw.toTMDBWatchProvider())
 	}
 	tmdbWatchProvidersMu.Lock()
 	tmdbWatchProvidersCache[region] = struct {
 		items     []TMDBWatchProvider
 		expiresAt time.Time
-	}{items: append([]TMDBWatchProvider(nil), res.Results...), expiresAt: time.Now().Add(12 * time.Hour)}
+	}{items: append([]TMDBWatchProvider(nil), items...), expiresAt: time.Now().Add(12 * time.Hour)}
 	tmdbWatchProvidersMu.Unlock()
-	return res.Results, nil
+	return items, nil
 }
 
 // DiscoverTMDBMoviesByWatchProvider returns movies available from a streaming service in a region.
