@@ -396,10 +396,7 @@ func SearchTMDBUnified(ctx context.Context, query string) ([]TMDBSearchResult, e
 		if err := FetchJSON(ctx, u, nil, &res); err == nil {
 			var list []TMDBSearchResult
 			for _, r := range res.Results {
-				title := r.Title
-				if title == "" {
-					title = r.OrigTitle
-				}
+				title := tmdbDisplayTitle(r.Title, r.OrigTitle)
 				if title == "" {
 					continue
 				}
@@ -453,10 +450,7 @@ func SearchTMDBUnified(ctx context.Context, query string) ([]TMDBSearchResult, e
 		if err := FetchJSON(ctx, u, nil, &res); err == nil {
 			var list []TMDBSearchResult
 			for _, r := range res.Results {
-				title := r.Name
-				if title == "" {
-					title = r.OrigName
-				}
+				title := tmdbDisplayTitle(r.Name, r.OrigName)
 				if title == "" {
 					continue
 				}

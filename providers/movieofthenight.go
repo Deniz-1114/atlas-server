@@ -70,6 +70,7 @@ type movieOfTheNightShow struct {
 	Rating        float64                      `json:"rating"`
 	ImageSet      map[string]json.RawMessage `json:"imageSet"`
 	Genres        []struct {
+		ID   string `json:"id"`
 		Name string `json:"name"`
 	} `json:"genres"`
 }
@@ -117,6 +118,9 @@ func SearchMovieOfTheNightMovies(ctx context.Context, dataDir, apiKey, country, 
 	}
 	page := MovieOfTheNightCatalogPage{HasMore: result.HasMore, NextCursor: result.NextCursor}
 	for _, show := range result.Shows {
+		if show.hasExplicitKidsGenre() {
+			continue
+		}
 		item, ok := show.toSearchResult()
 		if ok {
 			page.Items = append(page.Items, item)
@@ -144,11 +148,34 @@ func movieOfTheNightSearchEndpoint(country, catalog, cursor string) (string, err
 	query.Set("series_granularity", "show")
 	query.Set("order_by", "popularity_1year")
 	query.Set("order_direction", "desc")
-	query.Set("output_language", "en")
+	query.Set("output_language", "tr")
 	if cursor != "" {
 		query.Set("cursor", cursor)
 	}
 	return "/shows/search/filters?" + query.Encode(), nil
+}
+
+func (show movieOfTheNightShow) hasExplicitKidsGenre() bool {
+	for _, genre := range show.Genres {
+		for _, value := range []string{genre.ID, genre.Name} {
+			tag := normalizeMovieOfTheNightGenre(value)
+			switch tag {
+			case "kid", "kids", "child", "children", "childrens", "kids and family", "children and family",
+				"cocuk", "cocuklar", "cocuk filmi", "cocuk filmleri", "cocuk ve aile", "cocuklar ve aile",
+				"çocuk", "çocuklar", "çocuk filmi", "çocuk filmleri", "çocuk ve aile", "çocuklar ve aile":
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func normalizeMovieOfTheNightGenre(value string) string {
+	value = strings.ToLower(strings.TrimSpace(value))
+	value = strings.ReplaceAll(value, "&", " and ")
+	value = strings.ReplaceAll(value, "'", "")
+	value = strings.NewReplacer("-", " ", "_", " ", "/", " ").Replace(value)
+	return strings.Join(strings.Fields(value), " ")
 }
 
 func (show movieOfTheNightShow) toSearchResult() (TMDBSearchResult, bool) {
@@ -459,7 +486,7 @@ func RefreshMovieOfTheNightChanges(ctx context.Context, dataDir, apiKey, country
 		query.Set("item_type", "show")
 		query.Set("show_type", "movie")
 		query.Set("from", strconv.FormatInt(state.WindowFrom, 10))
-		query.Set("output_language", "en")
+		query.Set("output_language", "tr")
 		if cursor := state.Cursors[changeType]; cursor != "" {
 			query.Set("cursor", cursor)
 		}

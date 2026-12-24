@@ -1976,10 +1976,7 @@ func TMDBPopularCatalog(ctx context.Context, includeMovies, includeTV bool, page
 		}
 		if err := FetchJSON(ctx, u, nil, &res); err == nil {
 			for _, r := range res.Results {
-				title := r.Title
-				if title == "" {
-					title = r.OrigTitle
-				}
+				title := tmdbDisplayTitle(r.Title, r.OrigTitle)
 				items = append(items, MediaItem{
 					ID:          fmt.Sprintf("movie:%d", r.ID),
 					Title:       title,
@@ -2005,10 +2002,7 @@ func TMDBPopularCatalog(ctx context.Context, includeMovies, includeTV bool, page
 		}
 		if err := FetchJSON(ctx, u, nil, &res); err == nil {
 			for _, r := range res.Results {
-				title := r.Name
-				if title == "" {
-					title = r.OrigName
-				}
+				title := tmdbDisplayTitle(r.Name, r.OrigName)
 				items = append(items, MediaItem{
 					ID:          fmt.Sprintf("tv:%d", r.ID),
 					Title:       title,
@@ -2039,12 +2033,8 @@ func TMDBSearchCatalog(ctx context.Context, query string, includeMovies, include
 			} `json:"results"`
 		}
 		if err := FetchJSON(ctx, u, nil, &res); err == nil {
-			qClean := UltraClean(query)
 			for _, r := range res.Results {
-				title := r.Title
-				if title == "" || (qClean != "" && UltraClean(r.OrigTitle) == qClean) {
-					title = r.OrigTitle
-				}
+				title := tmdbDisplayTitle(r.Title, r.OrigTitle)
 				items = append(items, MediaItem{
 					ID:          fmt.Sprintf("movie:%d", r.ID),
 					Title:       title,
@@ -2070,10 +2060,7 @@ func TMDBSearchCatalog(ctx context.Context, query string, includeMovies, include
 		}
 		if err := FetchJSON(ctx, u, nil, &res); err == nil {
 			for _, r := range res.Results {
-				title := r.Name
-				if title == "" {
-					title = r.OrigName
-				}
+				title := tmdbDisplayTitle(r.Name, r.OrigName)
 				items = append(items, MediaItem{
 					ID:          fmt.Sprintf("tv:%d", r.ID),
 					Title:       title,

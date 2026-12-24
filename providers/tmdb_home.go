@@ -70,6 +70,15 @@ type tmdbRawListItem struct {
 	Adult         *bool    `json:"adult"`
 }
 
+// tmdbDisplayTitle prefers TMDB's requested-language title and only falls back
+// to the original title when no localized title is available.
+func tmdbDisplayTitle(localized, original string) string {
+	if title := strings.TrimSpace(localized); title != "" {
+		return title
+	}
+	return strings.TrimSpace(original)
+}
+
 func (r tmdbRawListItem) toSearchResult(forcedType string) (TMDBSearchResult, bool) {
 	mType := forcedType
 	if mType == "" {
@@ -102,9 +111,7 @@ func (r tmdbRawListItem) toSearchResult(forcedType string) (TMDBSearchResult, bo
 	if dateStr == "" {
 		dateStr = r.FirstAirDate
 	}
-	if title == "" {
-		title = orig
-	}
+	title = tmdbDisplayTitle(title, orig)
 	if title == "" {
 		return TMDBSearchResult{}, false
 	}

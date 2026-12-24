@@ -7654,7 +7654,10 @@ const material3HTML = `<!DOCTYPE html>
       if (streamingProviderLoading && !streamingMoviesLoadingMore) {
         results.innerHTML = renderMediaSkeletons(8);
       } else if (!streamingProviderMovies.length) {
-        results.innerHTML = '<div class="m3-empty-state" style="grid-column:1/-1;">' + t('Bu servisin abonelik kataloğunda film bulunamadı.', 'No movies found in this service subscription catalog.') + '</div>';
+        var emptyText = streamingMoviesHasMore
+          ? t('Bu sayfada gösterilecek film yok; devam etmek için daha fazla yükleyin.', 'No eligible titles on this page; load more to continue.')
+          : t('Bu servisin abonelik kataloğunda film bulunamadı.', 'No movies found in this service subscription catalog.');
+        results.innerHTML = '<div class="m3-empty-state" style="grid-column:1/-1;">' + emptyText + '</div>';
       } else {
         results.innerHTML = streamingProviderMovies.map(function(item) {
           return item.id > 0 ? renderMediaCardItem(item) : renderMovieOfTheNightCard(item);

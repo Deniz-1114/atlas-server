@@ -24,7 +24,7 @@ func TestMovieOfTheNightSearchUsesCursorAndOnlyOneCatalog(t *testing.T) {
 	for key, want := range map[string]string{
 		"country": "tr", "catalogs": "prime.subscription", "show_type": "movie",
 		"series_granularity": "show", "order_by": "popularity_1year",
-		"order_direction": "desc", "output_language": "en", "cursor": "1790000000:Title & More",
+		"order_direction": "desc", "output_language": "tr", "cursor": "1790000000:Title & More",
 	} {
 		if got := q.Get(key); got != want {
 			t.Errorf("%s = %q, want %q", key, got, want)
@@ -59,7 +59,7 @@ func TestMovieOfTheNightCatalogCachePersistsAndMapsShows(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	body := []byte(`{"shows":[{"id":"82","tmdbId":"movie/238","title":"The Godfather","originalTitle":"The Godfather","overview":"A crime drama","showType":"movie","releaseYear":1972,"rating":87,"imageSet":{"verticalPoster":{"w360":"https://img.example/poster.jpg"},"horizontalBackdrop":{"w720":"https://img.example/backdrop.jpg"}},"genres":[{"name":"Drama"}]} , {"id":"show-abc","title":"Unmatched title","showType":"movie"}],"hasMore":true,"nextCursor":"cursor:next"}`)
+	body := []byte(`{"shows":[{"id":"82","tmdbId":"movie/238","title":"The Godfather","originalTitle":"The Godfather","overview":"A crime drama","showType":"movie","releaseYear":1972,"rating":87,"imageSet":{"verticalPoster":{"w360":"https://img.example/poster.jpg"},"horizontalBackdrop":{"w720":"https://img.example/backdrop.jpg"}},"genres":[{"name":"Drama"}]},{"id":"show-abc","title":"Unmatched title","showType":"movie"},{"id":"kid-1","title":"Children title","genres":[{"id":"kids","name":"Kids"}]},{"id":"family-1","title":"Family title","genres":[{"id":"family","name":"Family"}]},{"id":"animation-1","title":"Animation title","genres":[{"id":"animation","name":"Animation"}]}],"hasMore":true,"nextCursor":"cursor:next"}`)
 	if err := writeMovieOfTheNightCache(cachePath, endpoint, body); err != nil {
 		t.Fatalf("write cache: %v", err)
 	}
@@ -68,7 +68,7 @@ func TestMovieOfTheNightCatalogCachePersistsAndMapsShows(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read cached page without network key: %v", err)
 	}
-	if !page.HasMore || page.NextCursor != "cursor:next" || len(page.Items) != 2 {
+	if !page.HasMore || page.NextCursor != "cursor:next" || len(page.Items) != 4 {
 		t.Fatalf("unexpected page: %+v", page)
 	}
 	first := page.Items[0]
@@ -78,6 +78,9 @@ func TestMovieOfTheNightCatalogCachePersistsAndMapsShows(t *testing.T) {
 	if page.Items[1].ID != 0 || page.Items[1].SourceID != "show-abc" {
 		t.Fatalf("unmatched show should not be misrepresented as a TMDB ID: %+v", page.Items[1])
 	}
+	if page.Items[2].Title != "Family title" || page.Items[3].Title != "Animation title" {
+		t.Fatalf("the kids filter removed non-explicit kids genres: %+v", page.Items)
+	}
 
 	entry, err := readMovieOfTheNightCache(filepath.Clean(cachePath))
 	if err != nil || time.Since(entry.FetchedAt) > time.Minute || !strings.Contains(string(entry.Body), "The Godfather") {
@@ -85,7 +88,7 @@ func TestMovieOfTheNightCatalogCachePersistsAndMapsShows(t *testing.T) {
 	}
 
 	var decoded movieOfTheNightShowsResponse
-	if err := json.Unmarshal(entry.Body, &decoded); err != nil || len(decoded.Shows) != 2 {
+	if err := json.Unmarshal(entry.Body, &decoded); err != nil || len(decoded.Shows) != 5 {
 		t.Fatalf("cached response did not survive JSON storage: shows=%d err=%v", len(decoded.Shows), err)
 	}
 }
