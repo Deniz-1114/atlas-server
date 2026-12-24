@@ -654,7 +654,7 @@ func DiscoverTMDBMoviesByWatchProvider(ctx context.Context, providerID, page int
 		page = 1
 	}
 	region = normalizeTMDBRegion(region)
-	path := fmt.Sprintf("/discover/movie?with_watch_providers=%d&watch_region=%s&with_watch_monetization_types=flatrate%%7Cfree%%7Cads&sort_by=popularity.desc&page=%d", providerID, region, page)
+	path := fmt.Sprintf("/discover/movie?with_watch_providers=%d&watch_region=%s&with_watch_monetization_types=flatrate%%7Cfree%%7Cads%%7Crent%%7Cbuy&sort_by=popularity.desc&page=%d", providerID, region, page)
 	return fetchTMDBList(ctx, path, "movie")
 }
 
