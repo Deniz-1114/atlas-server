@@ -86,6 +86,7 @@ type TMDBSearchResult struct {
 	Rating        float64  `json:"rating"`
 	Genres        []string `json:"genres"`
 	IsAdult       *bool    `json:"is_adult,omitempty"`
+	SourceID      string   `json:"source_id,omitempty"`
 }
 
 var (

@@ -137,8 +137,16 @@ func (h *Handler) HandleAPI(w http.ResponseWriter, r *http.Request) {
 		h.handleLibraryProvider(w, r)
 	case path == "/providers":
 		h.handleProviders(w, r)
-	case path == "/tabii/movies" && r.Method == http.MethodGet:
-		h.handleTabiiMovies(w, r)
+	case path == "/movieofthenight/services" && r.Method == http.MethodGet:
+		h.handleMovieOfTheNightServices(w, r)
+	case path == "/movieofthenight/movies" && r.Method == http.MethodGet:
+		h.handleMovieOfTheNightMovies(w, r)
+	case path == "/settings/movieofthenight-key" && r.Method == http.MethodGet:
+		h.handleMovieOfTheNightKeyStatus(w, r)
+	case path == "/settings/movieofthenight-key" && r.Method == http.MethodPut:
+		h.handleMovieOfTheNightKeySave(w, r)
+	case path == "/settings/movieofthenight-key" && r.Method == http.MethodDelete:
+		h.handleMovieOfTheNightKeyDelete(w, r)
 	case path == "/music/search" || path == "/music/resolve" || strings.HasPrefix(path, "/music/stream"):
 		h.HandleMusicAPI(w, r, path)
 	case path == "/status":
@@ -223,10 +231,6 @@ func (h *Handler) HandleAPI(w http.ResponseWriter, r *http.Request) {
 		h.handleTMDBSeason(w, r)
 	case path == "/tmdb/discover" && r.Method == http.MethodGet:
 		h.handleTMDBDiscover(w, r)
-	case path == "/tmdb/watch/providers" && r.Method == http.MethodGet:
-		h.handleTMDBWatchProviders(w, r)
-	case path == "/tmdb/watch/providers/discover" && r.Method == http.MethodGet:
-		h.handleTMDBWatchProviderDiscover(w, r)
 	case path == "/tmdb/person" && r.Method == http.MethodGet:
 		h.handleTMDBPerson(w, r)
 	default:
@@ -4320,6 +4324,16 @@ const material3HTML = `<!DOCTYPE html>
                 </div>
                 <div id="atlasAdminTokenState" style="margin-top:5px;font-size:10.5px;color:var(--md-sys-color-on-surface-variant);display:flex;align-items:center;gap:4px;"></div>
               </div>
+              <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--md-sys-color-outline-variant);">
+                <div class="atlas-ap-label" data-tr="Movie of the Night API Anahtarı" data-en="Movie of the Night API Key">Movie of the Night API Anahtarı</div>
+                <div class="atlas-ap-row" style="gap:4px;">
+                  <input type="password" id="movieOfTheNightApiKeyInput" placeholder="API key" autocomplete="new-password" onkeydown="if(event.key==='Enter'){event.preventDefault();saveMovieOfTheNightApiKey();}" style="flex:1;min-width:0;padding:6px 8px;border-radius:8px;border:1px solid var(--md-sys-color-outline-variant);background:var(--md-sys-color-surface-container-high);color:var(--md-sys-color-on-surface);font-size:11.5px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;">
+                  <button class="atlas-ap-chip" style="flex:0 0 auto;padding:6px 11px;" onclick="saveMovieOfTheNightApiKey()" data-tr="Kaydet" data-en="Save">Kaydet</button>
+                  <button class="atlas-ap-chip" style="flex:0 0 auto;padding:6px 11px;" onclick="clearMovieOfTheNightApiKey()" data-tr="Sil" data-en="Clear">Sil</button>
+                </div>
+                <div style="margin-top:4px;font-size:10px;color:var(--md-sys-color-on-surface-variant);" data-tr="Movie of the Night Developers veya RapidAPI anahtarı kabul edilir." data-en="Movie of the Night Developers or RapidAPI keys are supported.">Movie of the Night Developers veya RapidAPI anahtarı kabul edilir.</div>
+                <div id="movieOfTheNightApiKeyState" style="margin-top:5px;font-size:10.5px;color:var(--md-sys-color-on-surface-variant);"></div>
+              </div>
             </div>
           </div>
 
@@ -4423,7 +4437,7 @@ const material3HTML = `<!DOCTYPE html>
           <div class="m3-banner-card" style="margin-top:18px;display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;">
             <div>
               <div class="m3-banner-title"><span data-tr="Yayın Servisleri" data-en="Streaming Services">Yayın Servisleri</span></div>
-              <div class="m3-banner-desc" data-tr="TMDB servis kataloglarını ve Tabii'nin resmî film kataloğunu keşfedin." data-en="Browse TMDB service listings and Tabii's official movie catalogue.">TMDB servis kataloglarını ve Tabii'nin resmî film kataloğunu keşfedin.</div>
+              <div class="m3-banner-desc" data-tr="Movie of the Night kataloğundaki servis ve filmleri keşfedin." data-en="Browse services and movies from the Movie of the Night catalogue.">Movie of the Night kataloğundaki servis ve filmleri keşfedin.</div>
             </div>
             <button type="button" class="m3-pill-btn primary m3-ripple-container" onclick="openStreamingServicesPage()"><span data-tr="Servisleri Keşfet" data-en="Browse Services">Servisleri Keşfet</span></button>
           </div>
@@ -4460,7 +4474,7 @@ const material3HTML = `<!DOCTYPE html>
               <button type="button" class="m3-pill-btn" onclick="backToDiscoverHome()"><span aria-hidden="true">←</span><span data-tr="Keşfet'e dön" data-en="Back to Discover">Keşfet'e dön</span></button>
               <div>
                 <h2 class="m3-section-title" data-tr="Yayın Servisi Seç" data-en="Choose a Streaming Service">Yayın Servisi Seç</h2>
-                <div class="m3-section-subtitle" data-tr="TMDB'nin servis listesi ve Tabii'nin resmî kataloğu" data-en="TMDB service listings plus Tabii's official catalogue">TMDB'nin servis listesi ve Tabii'nin resmî kataloğu</div>
+                <div class="m3-section-subtitle" data-tr="Movie of the Night servis ve film kataloğu" data-en="Movie of the Night services and movie catalogue">Movie of the Night servis ve film kataloğu</div>
               </div>
             </div>
             <div class="m3-search-anchor" style="margin:0 0 18px;">
@@ -7524,13 +7538,13 @@ const material3HTML = `<!DOCTYPE html>
     var selectedStreamingProvider = null;
     var streamingProviderRequest = 0;
     var streamingProviderMovies = [];
-    var streamingProviderIsTabii = false;
+    var streamingMovieCursor = '';
     var streamingProviderLoading = false;
     var streamingMoviesLoadingMore = false;
     var streamingMoviesHasMore = false;
-    var streamingMoviePage = 1;
     var streamingWatchProvidersLoaded = false;
     var streamingWatchProvidersLoading = false;
+    var streamingWatchProvidersError = false;
 
     function setStreamingSubpage(page) {
       document.getElementById('discoverHomeView').hidden = page !== 'home';
@@ -7571,12 +7585,15 @@ const material3HTML = `<!DOCTYPE html>
         return;
       }
       if (!list.length) {
-        wrap.innerHTML = '<div class="m3-empty-state" style="grid-column:1/-1;">' + t('Eşleşen servis bulunamadı.', 'No matching services.') + '</div>';
+        var emptyMessage = streamingWatchProvidersError
+          ? t('Servis kataloğu yüklenemedi. Movie of the Night API anahtarını Görünüm menüsünden ekleyin.', 'Could not load services. Add your Movie of the Night API key in the Appearance menu.')
+          : t('Eşleşen servis bulunamadı.', 'No matching services.');
+        wrap.innerHTML = '<div class="m3-empty-state" style="grid-column:1/-1;">' + emptyMessage + '</div>';
         return;
       }
       wrap.innerHTML = list.map(function(provider) {
-        var logo = provider.logo_path ? 'https://image.tmdb.org/t/p/w92' + provider.logo_path : '';
-        return '<button type="button" class="m3-provider-card atlas-streaming-service-card m3-ripple-container" onclick="selectStreamingProvider(' + Number(provider.id) + ')">' +
+        var logo = provider.logo_url || '';
+        return '<button type="button" class="m3-provider-card atlas-streaming-service-card m3-ripple-container" onclick="selectStreamingProvider(\'' + escapeHtml(provider.id) + '\')">' +
           '<div class="m3-provider-logo-box">' + (logo ? '<img class="m3-provider-logo-img" src="' + escapeHtml(logo) + '" alt="" loading="lazy">' : atlasIcon('play', 18)) + '</div>' +
           '<div class="m3-provider-info"><div class="m3-provider-name">' + escapeHtml(provider.name || '') + '</div><div class="m3-provider-meta">' + t('Filmleri görüntüle', 'View movies') + '</div></div>' +
           '<span aria-hidden="true" style="font-size:22px;color:var(--md-sys-color-on-surface-variant);">›</span>' +
@@ -7584,25 +7601,21 @@ const material3HTML = `<!DOCTYPE html>
       }).join('');
     }
 
-    function ensureTabiiStreamingProvider() {
-      var hasTabii = streamingWatchProviders.some(function(provider) { return String(provider.name || '').toLowerCase().indexOf('tabii') >= 0; });
-      if (!hasTabii) streamingWatchProviders.push({ id: -1, name: 'Tabii', logo_path: '' });
-    }
-
     async function loadStreamingWatchProviders() {
       if (streamingWatchProvidersLoaded || streamingWatchProvidersLoading) return;
       streamingWatchProvidersLoading = true;
       renderStreamingServiceList();
       try {
-        var response = await fetch('/api/tmdb/watch/providers?region=TR', { headers: authHeaders() });
+        var response = await fetch('/api/movieofthenight/services?country=tr', { headers: authHeaders() });
         if (!response.ok) throw new Error('status ' + response.status);
         var data = await response.json();
         streamingWatchProviders = Array.isArray(data.items) ? data.items : [];
-        ensureTabiiStreamingProvider();
         streamingWatchProvidersLoaded = true;
+        streamingWatchProvidersError = false;
         renderStreamingServiceList();
       } catch (e) {
-        ensureTabiiStreamingProvider();
+        streamingWatchProvidersError = true;
+        console.error('Movie of the Night services failed:', e);
       } finally {
         streamingWatchProvidersLoading = false;
         if (!streamingWatchProvidersLoaded) renderStreamingServiceList();
@@ -7610,27 +7623,24 @@ const material3HTML = `<!DOCTYPE html>
     }
 
     function selectStreamingProvider(providerID) {
-      selectedStreamingProvider = streamingWatchProviders.find(function(provider) { return provider.id === providerID; }) || null;
+      selectedStreamingProvider = streamingWatchProviders.find(function(provider) { return String(provider.id) === String(providerID); }) || null;
       if (!selectedStreamingProvider) return;
-      streamingProviderIsTabii = String(selectedStreamingProvider.name || '').toLowerCase().indexOf('tabii') >= 0;
       var nameEl = document.getElementById('streamingSelectedName');
       var subtitleEl = document.getElementById('streamingSelectedSubtitle');
       var logoEl = document.getElementById('streamingSelectedLogo');
-      var logo = selectedStreamingProvider.logo_path ? 'https://image.tmdb.org/t/p/w92' + selectedStreamingProvider.logo_path : '';
+      var logo = selectedStreamingProvider.logo_url || '';
       if (nameEl) nameEl.textContent = selectedStreamingProvider.name || '';
-      if (subtitleEl) subtitleEl.textContent = streamingProviderIsTabii
-        ? t('Resmi tabii.com katalog sayfasından', 'From tabii.com official catalogue')
-        : t('TMDB\'nin bu servisle eşleştirdiği filmler', 'Movies TMDB associates with this service');
+      if (subtitleEl) subtitleEl.textContent = t('Movie of the Night kataloğundan', 'From the Movie of the Night catalogue');
       if (logoEl) {
         logoEl.src = logo;
         logoEl.style.display = logo ? 'block' : 'none';
       }
       streamingProviderRequest++;
       streamingProviderMovies = [];
+      streamingMovieCursor = '';
       streamingProviderLoading = true;
       streamingMoviesLoadingMore = false;
       streamingMoviesHasMore = false;
-      streamingMoviePage = 1;
       setStreamingSubpage('movies');
       renderStreamingProviderMovies();
       renderStreamingProviderResults();
@@ -7644,9 +7654,11 @@ const material3HTML = `<!DOCTYPE html>
       if (streamingProviderLoading && !streamingMoviesLoadingMore) {
         results.innerHTML = renderMediaSkeletons(8);
       } else if (!streamingProviderMovies.length) {
-        results.innerHTML = '<div class="m3-empty-state" style="grid-column:1/-1;">' + (streamingProviderIsTabii ? t('Tabii kataloğunda film bulunamadı.', 'No movies found in the Tabii catalogue.') : t('Bu serviste film bulunamadı.', 'No movies found for this service.')) + '</div>';
+        results.innerHTML = '<div class="m3-empty-state" style="grid-column:1/-1;">' + t('Bu serviste film bulunamadı.', 'No movies found for this service.') + '</div>';
       } else {
-        results.innerHTML = streamingProviderMovies.map(streamingProviderIsTabii ? renderTabiiMovieCard : renderMediaCardItem).join('');
+        results.innerHTML = streamingProviderMovies.map(function(item) {
+          return item.id > 0 ? renderMediaCardItem(item) : renderMovieOfTheNightCard(item);
+        }).join('');
       }
       if (moreWrap) moreWrap.style.display = streamingMoviesHasMore ? 'flex' : 'none';
       if (moreButton) {
@@ -7655,14 +7667,10 @@ const material3HTML = `<!DOCTYPE html>
       }
     }
 
-    function renderTabiiMovieCard(item) {
+    function renderMovieOfTheNightCard(item) {
       var poster = item.poster_url || POSTER_FALLBACK;
       var title = item.title || t('Başlıksız', 'Untitled');
-      var url = item.url || 'https://corporate.tabii.com/catalogue';
-      return '<a class="m3-media-card" href="' + escapeHtml(url) + '" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit;">' +
-        '<div class="m3-poster-box"><img class="m3-poster-img" src="' + escapeHtml(poster) + '" loading="lazy" alt="' + escapeHtml(title) + '" onerror="this.onerror=null;this.src=POSTER_FALLBACK;"><div class="m3-poster-scrim"></div><span class="m3-badge-type m3-badge-movie">Tabii</span></div>' +
-        '<div class="m3-card-body"><div><div class="m3-card-title" title="' + escapeHtml(title) + '">' + escapeHtml(title) + '</div><div class="m3-card-meta"><span>' + escapeHtml(item.year || '') + '</span></div></div><span aria-hidden="true">↗</span></div>' +
-      '</a>';
+      return '<div class="m3-media-card"><div class="m3-poster-box"><img class="m3-poster-img" src="' + escapeHtml(poster) + '" loading="lazy" alt="' + escapeHtml(title) + '" onerror="this.onerror=null;this.src=POSTER_FALLBACK;"><div class="m3-poster-scrim"></div><span class="m3-badge-type m3-badge-movie">Movie of the Night</span></div><div class="m3-card-body"><div><div class="m3-card-title" title="' + escapeHtml(title) + '">' + escapeHtml(title) + '</div><div class="m3-card-meta"><span>' + escapeHtml(item.year || 'N/A') + '</span></div></div></div></div>';
     }
 
     async function renderStreamingProviderResults() {
@@ -7671,42 +7679,41 @@ const material3HTML = `<!DOCTYPE html>
       streamingProviderLoading = true;
       renderStreamingProviderMovies();
       try {
-        var catalogURL = streamingProviderIsTabii
-          ? '/api/tabii/movies'
-          : '/api/tmdb/watch/providers/discover?provider_id=' + encodeURIComponent(selectedStreamingProvider.id) + '&region=TR&page=1';
+        var catalogURL = '/api/movieofthenight/movies?country=tr&catalog=' + encodeURIComponent(selectedStreamingProvider.id);
         var response = await fetch(catalogURL, { headers: authHeaders() });
         if (!response.ok) throw new Error('status ' + response.status);
         var data = await response.json();
         if (requestID !== streamingProviderRequest) return;
         streamingProviderMovies = Array.isArray(data.items) ? data.items : [];
-        streamingMoviesHasMore = !streamingProviderIsTabii && streamingProviderMovies.length >= 20;
-        streamingMoviePage = 1;
+        streamingMoviesHasMore = !!data.hasMore && !!data.nextCursor;
+        streamingMovieCursor = data.nextCursor || '';
         streamingProviderLoading = false;
         renderStreamingProviderMovies();
       } catch (e) {
         if (requestID !== streamingProviderRequest) return;
         streamingProviderLoading = false;
         var results = document.getElementById('streamingMovieResults');
-        if (results) results.innerHTML = '<div class="m3-empty-state" style="grid-column:1/-1;">' + t('Filmler yüklenemedi. Lütfen tekrar deneyin.', 'Could not load movies. Please try again.') + '</div>';
+        if (results) results.innerHTML = '<div class="m3-empty-state" style="grid-column:1/-1;">' + t('Filmler yüklenemedi. API anahtarını ve bağlantıyı kontrol edin.', 'Could not load movies. Check the API key and connection.') + '</div>';
       }
     }
 
     async function loadMoreStreamingProviderMovies() {
-      if (!selectedStreamingProvider || streamingProviderIsTabii || streamingMoviesLoadingMore || streamingProviderLoading) return;
+      if (!selectedStreamingProvider || !streamingMovieCursor || streamingMoviesLoadingMore || streamingProviderLoading) return;
       var requestID = streamingProviderRequest;
       var providerID = selectedStreamingProvider.id;
-      var nextPage = streamingMoviePage + 1;
+      var cursor = streamingMovieCursor;
       streamingMoviesLoadingMore = true;
       renderStreamingProviderMovies();
       try {
-        var response = await fetch('/api/tmdb/watch/providers/discover?provider_id=' + encodeURIComponent(providerID) + '&region=TR&page=' + nextPage, { headers: authHeaders() });
+        var url = '/api/movieofthenight/movies?country=tr&catalog=' + encodeURIComponent(providerID) + '&cursor=' + encodeURIComponent(cursor);
+        var response = await fetch(url, { headers: authHeaders() });
         if (!response.ok) throw new Error('status ' + response.status);
         var data = await response.json();
         if (requestID !== streamingProviderRequest || !selectedStreamingProvider || selectedStreamingProvider.id !== providerID) return;
         var nextItems = Array.isArray(data.items) ? data.items : [];
         streamingProviderMovies = streamingProviderMovies.concat(nextItems);
-        if (nextItems.length) streamingMoviePage = nextPage;
-        streamingMoviesHasMore = nextItems.length >= 20;
+        streamingMovieCursor = data.nextCursor || '';
+        streamingMoviesHasMore = !!data.hasMore && !!streamingMovieCursor;
       } catch (e) {
         if (requestID === streamingProviderRequest) showToast(t('Daha fazla film yüklenemedi.', 'Could not load more movies.'), 'error');
       } finally {
@@ -9068,7 +9075,10 @@ const material3HTML = `<!DOCTYPE html>
     function toggleAppearanceMenu(ev) {
       if (ev) ev.stopPropagation();
       var menu = document.getElementById('atlasAppearanceMenu');
-      if (menu) menu.classList.toggle('open');
+      if (menu) {
+        menu.classList.toggle('open');
+        if (menu.classList.contains('open')) loadMovieOfTheNightApiKeyStatus();
+      }
     }
 
     function openAppearanceForToken(ev) {
@@ -9150,6 +9160,60 @@ const material3HTML = `<!DOCTYPE html>
       showToast(atlasAdminToken
         ? t('Yönetici anahtarı kaydedildi', 'Admin token saved')
         : t('Yönetici anahtarı temizlendi', 'Admin token cleared'), 'key');
+    }
+
+    async function loadMovieOfTheNightApiKeyStatus() {
+      var status = document.getElementById('movieOfTheNightApiKeyState');
+      if (!status) return;
+      try {
+        var response = await fetch('/api/settings/movieofthenight-key', { headers: authHeaders() });
+        if (!response.ok) throw new Error('status ' + response.status);
+        var data = await response.json();
+        status.textContent = data.configured
+          ? t('Anahtar sunucuda kayıtlı; güvenlik için gösterilmez.', 'Key is stored on the server and hidden for safety.')
+          : t('API anahtarı henüz ayarlanmamış.', 'API key is not configured yet.');
+        var input = document.getElementById('movieOfTheNightApiKeyInput');
+        if (input) input.placeholder = data.configured ? t('Yeni anahtar girerek değiştirin', 'Enter a new key to replace') : 'API key';
+      } catch (e) {
+        status.textContent = t('API anahtarı durumu okunamadı.', 'Could not read API key status.');
+      }
+    }
+
+    async function saveMovieOfTheNightApiKey() {
+      var input = document.getElementById('movieOfTheNightApiKeyInput');
+      var apiKey = input ? input.value.trim() : '';
+      if (!apiKey) {
+        showToast(t('Önce API anahtarını girin.', 'Enter an API key first.'), 'warn');
+        return;
+      }
+      try {
+        var headers = authHeaders();
+        headers['Content-Type'] = 'application/json';
+        var response = await fetch('/api/settings/movieofthenight-key', {
+          method: 'PUT',
+          headers: headers,
+          body: JSON.stringify({ api_key: apiKey })
+        });
+        if (!response.ok) throw new Error('status ' + response.status);
+        if (input) input.value = '';
+        await loadMovieOfTheNightApiKeyStatus();
+        showToast(t('API anahtarı sunucuya kaydedildi.', 'API key saved on the server.'), 'check');
+      } catch (e) {
+        showToast(t('API anahtarı kaydedilemedi. Yönetici erişimini kontrol edin.', 'Could not save the API key. Check admin access.'), 'error');
+      }
+    }
+
+    async function clearMovieOfTheNightApiKey() {
+      try {
+        var response = await fetch('/api/settings/movieofthenight-key', { method: 'DELETE', headers: authHeaders() });
+        if (!response.ok) throw new Error('status ' + response.status);
+        var input = document.getElementById('movieOfTheNightApiKeyInput');
+        if (input) input.value = '';
+        await loadMovieOfTheNightApiKeyStatus();
+        showToast(t('API anahtarı silindi.', 'API key cleared.'), 'check');
+      } catch (e) {
+        showToast(t('API anahtarı silinemedi. Yönetici erişimini kontrol edin.', 'Could not clear the API key. Check admin access.'), 'error');
+      }
     }
 
     // Full-page Media & Radio Tab + Persistent Docked Audio Mini-Player
