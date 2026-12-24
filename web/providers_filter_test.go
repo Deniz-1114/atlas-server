@@ -19,7 +19,7 @@ func TestTMDBWatchProviderDiscoverRejectsInvalidProviderID(t *testing.T) {
 	}
 }
 
-func TestDiscoverMenuIncludesStreamingFilterAndKeepsProviderEngineFilters(t *testing.T) {
+func TestDiscoverMenuHasSeparateStreamingServiceAndMoviesPages(t *testing.T) {
 	h := NewHandler(&config.Config{}, nil, nil)
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/", nil))
@@ -34,18 +34,27 @@ func TestDiscoverMenuIncludesStreamingFilterAndKeepsProviderEngineFilters(t *tes
 	discoverTab := page[discoverStart:libraryStart]
 	providersTab := page[providersStart:youtubeStart]
 	for _, want := range []string{
-		`id="streamingProviderSearch"`,
-		`id="streamingProviderChips"`,
+		`id="discoverHomeView"`,
+		`openStreamingServicesPage()`,
 		`id="searchInput"`,
 		`id="searchResults"`,
 		`filterSearchResults('movie', this)`,
+		`id="streamingServicesPage"`,
+		`id="streamingProviderSearch"`,
+		`id="streamingServiceList"`,
+		`backToDiscoverHome()`,
+		`id="streamingMoviesPage"`,
+		`id="streamingMovieResults"`,
+		`id="streamingMoviesMore"`,
+		`loadMoreStreamingProviderMovies()`,
+		`backToStreamingServices()`,
 	} {
 		if !strings.Contains(discoverTab, want) {
-			t.Errorf("Discover menu is missing expected search/filter element %q", want)
+			t.Errorf("Discover menu is missing expected page/navigation element %q", want)
 		}
 	}
-	if strings.Contains(providersTab, `id="streamingProviderSearch"`) {
-		t.Error("streaming-service filter should live in Discover, not the Providers tab")
+	if strings.Contains(providersTab, `id="streamingServicesPage"`) {
+		t.Error("streaming-service browser should live in Discover, not the Providers tab")
 	}
 	for _, want := range []string{`id="providerSearchInput"`, `id="providerCatChips"`, `function setProviderCat(cat)`} {
 		if !strings.Contains(page, want) {
