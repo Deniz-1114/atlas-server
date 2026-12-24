@@ -66,6 +66,20 @@ func TestMovieOfTheNightMapsSeriesType(t *testing.T) {
 	}
 }
 
+func TestMovieOfTheNightMapsDateWhenReleaseYearIsMissing(t *testing.T) {
+	item, ok := (movieOfTheNightShow{Title: "Tabii film", ReleaseDate: "2023-05-19"}).toSearchResult()
+	if !ok {
+		t.Fatal("title with a release date should map to a result")
+	}
+	if item.Year != "2023" {
+		t.Fatalf("year = %q, want year extracted from release date", item.Year)
+	}
+	series, ok := (movieOfTheNightShow{Title: "Tabii series", ShowType: "series", FirstAirDate: "2024-03-01"}).toSearchResult()
+	if !ok || series.Year != "2024" {
+		t.Fatalf("first air date was not mapped: %+v, ok=%v", series, ok)
+	}
+}
+
 func TestMovieOfTheNightCatalogCachePersistsAndMapsShows(t *testing.T) {
 	dir := t.TempDir()
 	endpoint, err := movieOfTheNightSearchEndpoint("tr", "netflix", "")

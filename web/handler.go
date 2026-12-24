@@ -1447,10 +1447,10 @@ func (h *Handler) HandlePlaylistM3U(w http.ResponseWriter, r *http.Request) {
 		logo := it.PosterURL
 
 		if it.Type == "movie" {
-			subURL := fmt.Sprintf("%s/sub/resolve?type=movie&tmdb_id=%d&title=%s&year=%s&lang=tr&format=vtt",
-				baseURL, it.TMDBID, url.QueryEscape(it.Title), url.QueryEscape(it.Year))
-			streamURL := fmt.Sprintf("%s/stream/resolve?type=movie&tmdb_id=%d&title=%s&year=%s&provider=%s&audio=%s&quality=%s",
-				baseURL, it.TMDBID, url.QueryEscape(it.Title), url.QueryEscape(it.Year), url.QueryEscape(prov), url.QueryEscape(overrideAudio), url.QueryEscape(overrideQuality))
+			subURL := fmt.Sprintf("%s/sub/resolve?type=movie&tmdb_id=%d&title=%s&original_title=%s&year=%s&lang=tr&format=vtt",
+				baseURL, it.TMDBID, url.QueryEscape(it.Title), url.QueryEscape(it.OriginalTitle), url.QueryEscape(it.Year))
+			streamURL := fmt.Sprintf("%s/stream/resolve?type=movie&tmdb_id=%d&title=%s&original_title=%s&year=%s&provider=%s&audio=%s&quality=%s",
+				baseURL, it.TMDBID, url.QueryEscape(it.Title), url.QueryEscape(it.OriginalTitle), url.QueryEscape(it.Year), url.QueryEscape(prov), url.QueryEscape(overrideAudio), url.QueryEscape(overrideQuality))
 			subURL = appendPlaylistAuthToken(subURL, playlistToken)
 			streamURL = appendPlaylistAuthToken(streamURL, playlistToken)
 			sb.WriteString(fmt.Sprintf("#EXTINF:-1 tvg-id=\"%d\" tvg-logo=\"%s\" group-title=\"Filmler\",%s\n#EXTVLCOPT:sub-file=%s\n%s\n",
@@ -1491,10 +1491,10 @@ func (h *Handler) HandlePlaylistM3U(w http.ResponseWriter, r *http.Request) {
 					continue
 				}
 				epLabel := fmt.Sprintf("%s - S%02dE%02d", cleanTitle, s.SeasonNumber, ep)
-				subURL := fmt.Sprintf("%s/sub/resolve?type=%s&tmdb_id=%d&title=%s&year=%s&season=%d&episode=%d&lang=tr&format=vtt",
-					baseURL, it.Type, it.TMDBID, url.QueryEscape(it.Title), url.QueryEscape(it.Year), s.SeasonNumber, ep)
-				streamURL := fmt.Sprintf("%s/stream/resolve?type=%s&tmdb_id=%d&title=%s&year=%s&season=%d&episode=%d&provider=%s&audio=%s&quality=%s",
-					baseURL, it.Type, it.TMDBID, url.QueryEscape(it.Title), url.QueryEscape(it.Year), s.SeasonNumber, ep, url.QueryEscape(prov), url.QueryEscape(overrideAudio), url.QueryEscape(overrideQuality))
+				subURL := fmt.Sprintf("%s/sub/resolve?type=%s&tmdb_id=%d&title=%s&original_title=%s&year=%s&season=%d&episode=%d&lang=tr&format=vtt",
+					baseURL, it.Type, it.TMDBID, url.QueryEscape(it.Title), url.QueryEscape(it.OriginalTitle), url.QueryEscape(it.Year), s.SeasonNumber, ep)
+				streamURL := fmt.Sprintf("%s/stream/resolve?type=%s&tmdb_id=%d&title=%s&original_title=%s&year=%s&season=%d&episode=%d&provider=%s&audio=%s&quality=%s",
+					baseURL, it.Type, it.TMDBID, url.QueryEscape(it.Title), url.QueryEscape(it.OriginalTitle), url.QueryEscape(it.Year), s.SeasonNumber, ep, url.QueryEscape(prov), url.QueryEscape(overrideAudio), url.QueryEscape(overrideQuality))
 				subURL = appendPlaylistAuthToken(subURL, playlistToken)
 				streamURL = appendPlaylistAuthToken(streamURL, playlistToken)
 				sb.WriteString(fmt.Sprintf("#EXTINF:-1 tvg-id=\"%d_S%02dE%02d\" tvg-logo=\"%s\" group-title=\"%s\",%s\n#EXTVLCOPT:sub-file=%s\n%s\n",
@@ -7219,6 +7219,7 @@ const material3HTML = `<!DOCTYPE html>
       const url = getReachableBaseOrigin() + '/stream/resolve?type=' + encodeURIComponent(it.type) +
         '&tmdb_id=' + encodeURIComponent(it.tmdb_id) +
         '&title=' + encodeURIComponent(it.title) +
+        '&original_title=' + encodeURIComponent(it.original_title || '') +
         '&year=' + encodeURIComponent(it.year || '') +
         '&season=' + s + '&episode=' + e +
         '&provider=' + encodeURIComponent(provId) +

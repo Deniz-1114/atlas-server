@@ -176,10 +176,20 @@ func TestMultiUserModeWebDAVAuthAndIsolation(t *testing.T) {
 	// Add a movie to Alice's library
 	_ = db.AddUserLibraryItem(userAlice.ID, config.LibraryItem{
 		ID:     "movie:101",
-		TMDBID: 101,
-		Title:  "Alice In Wonderland",
-		Year:   "2010",
-		Type:   "movie",
+		TMDBID:       101,
+		Title:        "Alice In Wonderland",
+		OriginalTitle: "Alice Original",
+		Year:         "2010",
+		Type:         "movie",
+	})
+	_ = db.AddUserLibraryItem(userAlice.ID, config.LibraryItem{
+		ID:            "series:303",
+		TMDBID:        303,
+		Title:         "Tabii Original",
+		OriginalTitle: "Original Series Name",
+		Year:          "2024",
+		Type:          "series",
+		Seasons:       []config.LibrarySeason{{SeasonNumber: 1, EpisodeCount: 1}},
 	})
 
 	// Add an anime to Bob's library
@@ -245,6 +255,9 @@ func TestMultiUserModeWebDAVAuthAndIsolation(t *testing.T) {
 	vlcContent := wVlcAlice.Body.String()
 	if !strings.Contains(vlcContent, "Alice In Wonderland") {
 		t.Fatalf("Expected Alice In Wonderland in M3U, got: %s", vlcContent)
+	}
+	if !strings.Contains(vlcContent, "original_title=Alice+Original") || !strings.Contains(vlcContent, "original_title=Original+Series+Name") {
+		t.Fatalf("Expected original titles in movie and series playlist URLs, got: %s", vlcContent)
 	}
 	if strings.Contains(vlcContent, "Bob Anime Adventure") {
 		t.Fatalf("Bob's media leaked into Alice's M3U playlist!")

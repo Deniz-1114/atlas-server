@@ -67,6 +67,9 @@ type movieOfTheNightShow struct {
 	Overview      string                       `json:"overview"`
 	ShowType      string                       `json:"showType"`
 	ReleaseYear   *int                          `json:"releaseYear"`
+	ReleaseDate   string                       `json:"releaseDate"`
+	FirstAirDate  string                       `json:"firstAirDate"`
+	Year          string                       `json:"year"`
 	Rating        float64                      `json:"rating"`
 	ImageSet      map[string]json.RawMessage `json:"imageSet"`
 	Genres        []struct {
@@ -125,6 +128,27 @@ func SearchMovieOfTheNightMovies(ctx context.Context, dataDir, apiKey, country, 
 		if ok {
 			page.Items = append(page.Items, item)
 		}
+	}
+	if strings.EqualFold(strings.TrimSpace(catalog), "tabii") {
+		var wg sync.WaitGroup
+		limit := make(chan struct{}, 4)
+		for i := range page.Items {
+			if page.Items[i].Year != "" || page.Items[i].ID <= 0 {
+				continue
+			}
+			wg.Add(1)
+			go func(index int) {
+				defer wg.Done()
+				select {
+				case limit <- struct{}{}:
+				case <-ctx.Done():
+					return
+				}
+				defer func() { <-limit }()
+				page.Items[index].Year = GetTMDBTitleYear(ctx, page.Items[index].Type, page.Items[index].ID)
+			}(i)
+		}
+		wg.Wait()
 	}
 	return page, nil
 }
@@ -195,6 +219,15 @@ func (show movieOfTheNightShow) toSearchResult() (TMDBSearchResult, bool) {
 	year := ""
 	if show.ReleaseYear != nil && *show.ReleaseYear > 0 {
 		year = strconv.Itoa(*show.ReleaseYear)
+	}
+	if year == "" {
+		year = ExtractYear(show.ReleaseDate)
+	}
+	if year == "" {
+		year = ExtractYear(show.FirstAirDate)
+	}
+	if year == "" {
+		year = ExtractYear(show.Year)
 	}
 	poster := firstMovieOfTheNightImage(show.ImageSet["verticalPoster"], "w360", "w240", "w480")
 	backdrop := firstMovieOfTheNightImage(show.ImageSet["horizontalBackdrop"], "w720", "w1080", "w360")
