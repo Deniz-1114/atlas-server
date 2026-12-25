@@ -568,7 +568,7 @@ func TestTier4MediaRadioAndHTTPSBaseURL(t *testing.T) {
 	wSt := httptest.NewRecorder()
 	mux.ServeHTTP(wSt, reqSt)
 	body := wSt.Body.String()
-	if !strings.Contains(body, `"version":"0.1.28"`) || !strings.Contains(body, `"tls_enabled":true`) || !strings.Contains(body, `"local_media_count":1`) {
+	if !strings.Contains(body, `"version":"0.1.29"`) || !strings.Contains(body, `"tls_enabled":true`) || !strings.Contains(body, `"local_media_count":1`) {
 		t.Fatalf("unexpected /api/status body: %s", body)
 	}
 }
