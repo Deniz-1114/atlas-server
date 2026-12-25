@@ -56,6 +56,25 @@ func TestYouTubeTabUsesDirectVideoPlayback(t *testing.T) {
 	}
 }
 
+func TestYouTubePlayerRestoresOriginViewAndIgnoresStaleLists(t *testing.T) {
+	h := NewHandler(&config.Config{}, nil, nil)
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/", nil))
+	page := rec.Body.String()
+	for _, want := range []string{
+		"if (document.getElementById('ytWatchPage').hidden) {\n        ytPlaybackFromChannel = !document.getElementById('ytChannelPage').hidden;\n      }",
+		"document.getElementById('ytChannelPage').hidden = true;",
+		"document.getElementById('ytChannelPage').hidden = !returnToChannel;",
+		"var requestID = ++ytItemsRequest;",
+		"if (requestID !== ytItemsRequest || ytSearchMode) return;",
+		"if (requestID !== ytItemsRequest || !ytSearchMode) return;",
+	} {
+		if !strings.Contains(page, want) {
+			t.Errorf("YouTube player is missing state/race guard %q", want)
+		}
+	}
+}
+
 func TestValidYouTubeVideoID(t *testing.T) {
 	for _, id := range []string{"abcdefghijk", "a_b-c123456"} {
 		if !validYouTubeVideoID(id) {

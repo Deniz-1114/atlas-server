@@ -70,6 +70,15 @@ type tmdbRawListItem struct {
 	Adult         *bool    `json:"adult"`
 }
 
+// tmdbDisplayTitle prefers TMDB's requested-language title and only falls back
+// to the original title when no localized title is available.
+func tmdbDisplayTitle(localized, original string) string {
+	if title := strings.TrimSpace(localized); title != "" {
+		return title
+	}
+	return strings.TrimSpace(original)
+}
+
 func (r tmdbRawListItem) toSearchResult(forcedType string) (TMDBSearchResult, bool) {
 	mType := forcedType
 	if mType == "" {
@@ -102,9 +111,7 @@ func (r tmdbRawListItem) toSearchResult(forcedType string) (TMDBSearchResult, bo
 	if dateStr == "" {
 		dateStr = r.FirstAirDate
 	}
-	if title == "" {
-		title = orig
-	}
+	title = tmdbDisplayTitle(title, orig)
 	if title == "" {
 		return TMDBSearchResult{}, false
 	}
@@ -206,11 +213,54 @@ var (
 	tmdbHomeCache    *TMDBHomeResponse
 	tmdbHomeExpires  time.Time
 	tmdbDetailsCache = make(map[string]cachedTMDBFullDetails)
+	tmdbYearCache    = make(map[string]cachedTMDBYear)
 )
 
 type cachedTMDBFullDetails struct {
 	data      *TMDBFullDetails
 	expiresAt time.Time
+}
+
+type cachedTMDBYear struct {
+	year      string
+	expiresAt time.Time
+}
+
+// GetTMDBTitleYear returns a localized movie or series release year, using a
+// small cached TMDB request for catalog items whose provider metadata omits it.
+func GetTMDBTitleYear(ctx context.Context, mediaType string, tmdbID int) string {
+	if tmdbID <= 0 {
+		return ""
+	}
+	endpoint := "movie"
+	if strings.EqualFold(mediaType, "series") || strings.EqualFold(mediaType, "tv") || strings.EqualFold(mediaType, "anime") {
+		endpoint = "tv"
+	}
+	cacheKey := fmt.Sprintf("%s:%d", endpoint, tmdbID)
+	now := time.Now()
+	tmdbHomeMu.RLock()
+	if cached, ok := tmdbYearCache[cacheKey]; ok && now.Before(cached.expiresAt) {
+		tmdbHomeMu.RUnlock()
+		return cached.year
+	}
+	tmdbHomeMu.RUnlock()
+
+	var raw struct {
+		ReleaseDate  string `json:"release_date"`
+		FirstAirDate string `json:"first_air_date"`
+	}
+	u := fmt.Sprintf("https://api.themoviedb.org/3/%s/%d?api_key=%s&language=tr-TR", endpoint, tmdbID, config.DefaultTMDBAPIKey)
+	if err := FetchJSON(ctx, u, nil, &raw); err != nil {
+		return ""
+	}
+	year := ExtractYear(raw.ReleaseDate)
+	if year == "" {
+		year = ExtractYear(raw.FirstAirDate)
+	}
+	tmdbHomeMu.Lock()
+	tmdbYearCache[cacheKey] = cachedTMDBYear{year: year, expiresAt: now.Add(6 * time.Hour)}
+	tmdbHomeMu.Unlock()
+	return year
 }
 
 func fetchTMDBList(ctx context.Context, path, forcedType string) []TMDBSearchResult {

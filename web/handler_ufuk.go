@@ -3,11 +3,15 @@ package web
 import (
 	"bytes"
 	"compress/gzip"
+	"context"
 	"encoding/json"
 	"io"
+	"log"
 	"net/http"
+	"path/filepath"
 	"strconv"
 	"strings"
+	"time"
 
 	"anthology-dav/live"
 	"anthology-dav/providers"
@@ -76,6 +80,116 @@ func (h *Handler) handleTMDBDiscover(w http.ResponseWriter, r *http.Request) {
 		"page":  page,
 		"items": items,
 	})
+}
+
+func (h *Handler) movieOfTheNightDataDir() string {
+	if h.cfg == nil || strings.TrimSpace(h.cfg.LibraryPath) == "" {
+		return ""
+	}
+	return filepath.Dir(h.cfg.LibraryPath)
+}
+
+func (h *Handler) handleMovieOfTheNightServices(w http.ResponseWriter, r *http.Request) {
+	country := strings.ToLower(strings.TrimSpace(r.URL.Query().Get("country")))
+	if country == "" {
+		country = "tr"
+	}
+	apiKey, err := providers.LoadMovieOfTheNightAPIKey(h.movieOfTheNightDataDir())
+	if err != nil {
+		http.Error(w, `{"error":"could not read API key settings"}`, http.StatusInternalServerError)
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 40*time.Second)
+	defer cancel()
+	items, err := providers.GetMovieOfTheNightServices(ctx, h.movieOfTheNightDataDir(), apiKey, country)
+	if err != nil {
+		status := movieOfTheNightErrorStatus(err)
+		writeMovieOfTheNightError(w, status, err.Error())
+		return
+	}
+	if err := providers.RefreshMovieOfTheNightChanges(ctx, h.movieOfTheNightDataDir(), apiKey, country); err != nil {
+		log.Printf("[MovieOfTheNight] weekly changes refresh failed for %s: %v", country, err)
+	}
+	_ = json.NewEncoder(w).Encode(map[string]any{"country": country, "items": items})
+}
+
+func (h *Handler) handleMovieOfTheNightMovies(w http.ResponseWriter, r *http.Request) {
+	country := strings.ToLower(strings.TrimSpace(r.URL.Query().Get("country")))
+	if country == "" {
+		country = "tr"
+	}
+	apiKey, err := providers.LoadMovieOfTheNightAPIKey(h.movieOfTheNightDataDir())
+	if err != nil {
+		http.Error(w, `{"error":"could not read API key settings"}`, http.StatusInternalServerError)
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 40*time.Second)
+	defer cancel()
+	if err := providers.RefreshMovieOfTheNightChanges(ctx, h.movieOfTheNightDataDir(), apiKey, country); err != nil {
+		log.Printf("[MovieOfTheNight] weekly changes refresh failed for %s: %v", country, err)
+	}
+	page, err := providers.SearchMovieOfTheNightMovies(ctx, h.movieOfTheNightDataDir(), apiKey, country, r.URL.Query().Get("catalog"), r.URL.Query().Get("cursor"))
+	if err != nil {
+		writeMovieOfTheNightError(w, movieOfTheNightErrorStatus(err), err.Error())
+		return
+	}
+	_ = json.NewEncoder(w).Encode(page)
+}
+
+func movieOfTheNightErrorStatus(err error) int {
+	if err == nil {
+		return http.StatusOK
+	}
+	message := err.Error()
+	if strings.Contains(message, "invalid country") || strings.Contains(message, "invalid catalog") || strings.Contains(message, "cursor is too long") {
+		return http.StatusBadRequest
+	}
+	if strings.Contains(message, "API key is not configured") {
+		return http.StatusServiceUnavailable
+	}
+	return http.StatusBadGateway
+}
+
+func writeMovieOfTheNightError(w http.ResponseWriter, status int, message string) {
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(map[string]string{"error": message})
+}
+
+func (h *Handler) handleMovieOfTheNightKeyStatus(w http.ResponseWriter, r *http.Request) {
+	key, err := providers.LoadMovieOfTheNightAPIKey(h.movieOfTheNightDataDir())
+	if err != nil {
+		http.Error(w, `{"error":"could not read API key settings"}`, http.StatusInternalServerError)
+		return
+	}
+	_ = json.NewEncoder(w).Encode(map[string]bool{"configured": key != ""})
+}
+
+func (h *Handler) handleMovieOfTheNightKeySave(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		APIKey string `json:"api_key"`
+	}
+	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4*1024))
+	if err := decoder.Decode(&body); err != nil {
+		http.Error(w, `{"error":"invalid API key payload"}`, http.StatusBadRequest)
+		return
+	}
+	if strings.TrimSpace(body.APIKey) == "" || len(strings.TrimSpace(body.APIKey)) > 2048 {
+		http.Error(w, `{"error":"API key must contain between 1 and 2048 bytes"}`, http.StatusBadRequest)
+		return
+	}
+	if err := providers.SaveMovieOfTheNightAPIKey(h.movieOfTheNightDataDir(), body.APIKey); err != nil {
+		http.Error(w, `{"error":"could not save API key"}`, http.StatusInternalServerError)
+		return
+	}
+	_ = json.NewEncoder(w).Encode(map[string]bool{"configured": true})
+}
+
+func (h *Handler) handleMovieOfTheNightKeyDelete(w http.ResponseWriter, r *http.Request) {
+	if err := providers.DeleteMovieOfTheNightAPIKey(h.movieOfTheNightDataDir()); err != nil {
+		http.Error(w, `{"error":"could not clear API key"}`, http.StatusInternalServerError)
+		return
+	}
+	_ = json.NewEncoder(w).Encode(map[string]bool{"configured": false})
 }
 
 func (h *Handler) handleTMDBPerson(w http.ResponseWriter, r *http.Request) {

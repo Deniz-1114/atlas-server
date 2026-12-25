@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"os"
 	"regexp"
 	"slices"
 	"strconv"
@@ -14,21 +15,64 @@ import (
 	"anthology-dav/config"
 )
 
-type HDFilmCehennemiProvider struct{}
-
-func init() {
-	Register(&HDFilmCehennemiProvider{})
+type HDFilmCehennemiProvider struct {
+	providerID       string
+	providerName     string
+	remoteConfigPath string
+	defaultBaseURL   string
+	baseURLEnv       string
 }
 
-func (p *HDFilmCehennemiProvider) ID() string   { return "hdfilmcehennemi" }
-func (p *HDFilmCehennemiProvider) Name() string { return "HDFilmCehennemi" }
+func init() {
+	Register(&HDFilmCehennemiProvider{
+		providerID:       "hdfilmcehennemi",
+		providerName:     "HDFilmCehennemi (.is)",
+		remoteConfigPath: "urls.movies.hdfilmcehennemi_is.base",
+		defaultBaseURL:   "https://www.hdfilmcehennemi.is",
+		baseURLEnv:       "HDFILMCEHENNEMI_BASE_URL",
+	})
+	Register(&HDFilmCehennemiProvider{
+		providerID:       "hdfilmcehennemi_stremio",
+		providerName:     "HDFilmCehennemi Stremio (.nl)",
+		remoteConfigPath: "urls.movies.hdfilmcehennemi_stremio.base",
+		defaultBaseURL:   "https://www.hdfilmcehennemi.nl",
+		baseURLEnv:       "HDFILMCEHENNEMI_STREMIO_BASE_URL",
+	})
+}
+
+func (p *HDFilmCehennemiProvider) ID() string {
+	if p.providerID != "" {
+		return p.providerID
+	}
+	return "hdfilmcehennemi"
+}
+
+func (p *HDFilmCehennemiProvider) Name() string {
+	if p.providerName != "" {
+		return p.providerName
+	}
+	return "HDFilmCehennemi (.is)"
+}
 
 func (p *HDFilmCehennemiProvider) baseURL() string {
-	b := config.RemoteString("urls.movies.hdfilmcehennemi.base", "https://www.hdfilmcehennemi.land")
-	if b == "" || strings.Contains(strings.ToLower(b), ".nl") {
-		return "https://www.hdfilmcehennemi.land"
+	configPath := p.remoteConfigPath
+	if configPath == "" {
+		configPath = "urls.movies.hdfilmcehennemi_is.base"
 	}
-	return b
+	fallback := p.defaultBaseURL
+	if fallback == "" {
+		fallback = "https://www.hdfilmcehennemi.is"
+	}
+	envName := p.baseURLEnv
+	if envName == "" {
+		envName = "HDFILMCEHENNEMI_BASE_URL"
+	}
+	if override := strings.TrimSpace(os.Getenv(envName)); override != "" {
+		if parsed, err := url.Parse(override); err == nil && parsed.Host != "" && (parsed.Scheme == "http" || parsed.Scheme == "https") {
+			return strings.TrimRight(override, "/")
+		}
+	}
+	return config.RemoteString(configPath, fallback)
 }
 
 func (p *HDFilmCehennemiProvider) GetCatalog(ctx context.Context, page int) ([]MediaItem, error) {
@@ -48,6 +92,22 @@ func (p *HDFilmCehennemiProvider) Search(ctx context.Context, query string) ([]M
 	body, _, err := FetchString(ctx, u, DefaultHeaders(p.baseURL()+"/"))
 	if err == nil {
 		if items := p.parseCards(body); len(items) > 0 {
+			return items, nil
+		}
+	}
+
+	// The maintained Stremio addon uses the site's AJAX search endpoint; its
+	// results are HTML cards wrapped in JSON rather than a conventional page.
+	ajaxURL := fmt.Sprintf("%s/search/?q=%s", p.baseURL(), url.QueryEscape(query))
+	var ajaxResults struct {
+		Results []string `json:"results"`
+	}
+	if FetchJSON(ctx, ajaxURL, map[string]string{
+		"Referer":          p.baseURL() + "/",
+		"X-Requested-With": "fetch",
+		"Accept":           "application/json",
+	}, &ajaxResults) == nil {
+		if items := p.parseSearchSnippets(ajaxResults.Results); len(items) > 0 {
 			return items, nil
 		}
 	}
@@ -172,6 +232,66 @@ func (p *HDFilmCehennemiProvider) parseCards(html string) []MediaItem {
 	return items
 }
 
+func (p *HDFilmCehennemiProvider) parseSearchSnippets(snippets []string) []MediaItem {
+	linkRe := regexp.MustCompile(`(?is)<a\b[^>]*href=["']([^"']+)["'][^>]*>`)
+	titleRe := regexp.MustCompile(`(?is)<h[1-6][^>]*class=["'][^"']*title[^"']*["'][^>]*>(.*?)</h[1-6]>`)
+	altRe := regexp.MustCompile(`(?is)<img[^>]+alt=["']([^"']+)["']`)
+	yearRe := regexp.MustCompile(`(?is)class=["'][^"']*year[^"']*["'][^>]*>\s*((?:19|20)\d{2})`)
+	typeRe := regexp.MustCompile(`(?is)class=["'][^"']*type[^"']*["'][^>]*>(.*?)</[^>]+>`)
+	seen := make(map[string]bool)
+	var items []MediaItem
+	for _, snippet := range snippets {
+		link := linkRe.FindStringSubmatch(snippet)
+		if len(link) < 2 {
+			continue
+		}
+		rawURL := strings.TrimSpace(link[1])
+		parsed, err := url.Parse(rawURL)
+		if err != nil {
+			continue
+		}
+		if parsed.IsAbs() && !strings.Contains(strings.ToLower(parsed.Host), "hdfilmcehennemi") {
+			continue
+		}
+		href := ResolveRelativeURL(rawURL, p.baseURL())
+		if href == "" || seen[href] {
+			continue
+		}
+		title := ""
+		if match := titleRe.FindStringSubmatch(snippet); len(match) > 1 {
+			title = CleanHTMLText(match[1])
+		}
+		if title == "" {
+			if match := altRe.FindStringSubmatch(snippet); len(match) > 1 {
+				title = CleanHTMLText(match[1])
+			}
+		}
+		if title == "" {
+			pathParts := strings.Split(strings.Trim(parsed.Path, "/"), "/")
+			if len(pathParts) > 0 {
+				title = strings.TrimSuffix(strings.ReplaceAll(pathParts[len(pathParts)-1], "-", " "), " izle")
+			}
+		}
+		title = CleanMediaTitle(title)
+		if title == "" {
+			continue
+		}
+		seen[href] = true
+
+		item := MediaItem{ID: href, Title: title, Year: ExtractYear(title), Type: MediaTypeMovie}
+		if match := yearRe.FindStringSubmatch(snippet); len(match) > 1 {
+			item.Year = match[1]
+		}
+		if match := typeRe.FindStringSubmatch(snippet); len(match) > 1 && strings.Contains(strings.ToLower(CleanHTMLText(match[1])), "dizi") {
+			item.Type = MediaTypeSeries
+		} else if strings.Contains(strings.ToLower(parsed.Path), "/dizi/") {
+			item.Type = MediaTypeSeries
+		}
+		items = append(items, item)
+	}
+	return items
+}
+
 func (p *HDFilmCehennemiProvider) GetDetails(ctx context.Context, mediaID string) (*MediaDetail, error) {
 	u := ResolveRelativeURL(mediaID, p.baseURL())
 	body, status, err := FetchString(ctx, u, DefaultHeaders(p.baseURL()+"/"))
@@ -288,7 +408,7 @@ func (p *HDFilmCehennemiProvider) ResolveStream(ctx context.Context, streamID st
 
 	// 1. Collect any direct video/embed iframes
 	var iframeURLs []string
-	reEmbedIframe := regexp.MustCompile(`(?i)(?:src|data-src)=["']((?:https?:)?//[^"']+(?:video/embed|vidrame|vidmoxy|setplay|fastplay)[^"']*)["']`)
+	reEmbedIframe := regexp.MustCompile(`(?i)(?:src|data-src)=["']((?:https?:)?//[^"']+(?:video/embed|vidrame|vidmoxy|setplay|fastplay|bysezo|filemoon|n1mwq)[^"']*)["']`)
 	for _, m := range reEmbedIframe.FindAllStringSubmatch(body, 10) {
 		eu := ResolveRelativeURL(strings.ReplaceAll(m[1], `\/`, `/`), p.baseURL())
 		if !slices.Contains(iframeURLs, eu) {
@@ -397,6 +517,14 @@ func (p *HDFilmCehennemiProvider) ResolveStream(ctx context.Context, streamID st
 		aType := DetectAudioType(iframeURL + " " + embedHTML + " " + body)
 		if aType == AudioTypeUnknown && len(subs) > 0 {
 			aType = AudioTypeSub
+		}
+		inlineSources := extractHDFilmInlineStreams(embedHTML, iframeURL, aType, subs)
+		if len(inlineSources) > 0 {
+			sources = append(sources, inlineSources...)
+			if len(sources) >= 4 {
+				break
+			}
+			continue
 		}
 		dubTag := "1080p"
 		if aType == AudioTypeDub {

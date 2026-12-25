@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 
 	"golang.org/x/net/webdav"
@@ -176,10 +177,20 @@ func TestMultiUserModeWebDAVAuthAndIsolation(t *testing.T) {
 	// Add a movie to Alice's library
 	_ = db.AddUserLibraryItem(userAlice.ID, config.LibraryItem{
 		ID:     "movie:101",
-		TMDBID: 101,
-		Title:  "Alice In Wonderland",
-		Year:   "2010",
-		Type:   "movie",
+		TMDBID:       101,
+		Title:        "Alice In Wonderland",
+		OriginalTitle: "Alice Original",
+		Year:         "2010",
+		Type:         "movie",
+	})
+	_ = db.AddUserLibraryItem(userAlice.ID, config.LibraryItem{
+		ID:            "series:303",
+		TMDBID:        303,
+		Title:         "Tabii Original",
+		OriginalTitle: "Original Series Name",
+		Year:          "2024",
+		Type:          "series",
+		Seasons:       []config.LibrarySeason{{SeasonNumber: 1, EpisodeCount: 1}},
 	})
 
 	// Add an anime to Bob's library
@@ -245,6 +256,9 @@ func TestMultiUserModeWebDAVAuthAndIsolation(t *testing.T) {
 	vlcContent := wVlcAlice.Body.String()
 	if !strings.Contains(vlcContent, "Alice In Wonderland") {
 		t.Fatalf("Expected Alice In Wonderland in M3U, got: %s", vlcContent)
+	}
+	if !strings.Contains(vlcContent, "original_title=Alice+Original") || !strings.Contains(vlcContent, "original_title=Original+Series+Name") {
+		t.Fatalf("Expected original titles in movie and series playlist URLs, got: %s", vlcContent)
 	}
 	if strings.Contains(vlcContent, "Bob Anime Adventure") {
 		t.Fatalf("Bob's media leaked into Alice's M3U playlist!")
@@ -575,9 +589,12 @@ func TestRadioDirectoryEndpoints(t *testing.T) {
 		media.SetDefaultRadioCountry("TR")
 	})
 
-	var lastQuery string
+	var queryMu sync.Mutex
+	var upstreamQueries []string
 	mirror := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		lastQuery = r.URL.RawQuery
+		queryMu.Lock()
+		upstreamQueries = append(upstreamQueries, r.URL.RawQuery)
+		queryMu.Unlock()
 		w.Header().Set("Content-Type", "application/json")
 		_, _ = w.Write([]byte(`[
 			{"stationuuid":"uuid-1","name":"Directory One","url":"https://example.org/one.mp3",
@@ -612,8 +629,19 @@ func TestRadioDirectoryEndpoints(t *testing.T) {
 	if browseResp.Count != 2 || browseResp.Stations[0].ID != "rb_uuid-1" {
 		t.Fatalf("unexpected browse response: %+v", browseResp)
 	}
-	if !strings.Contains(lastQuery, "countrycode=TR") || !strings.Contains(lastQuery, "name=jazz") {
-		t.Fatalf("expected country/name filters upstream, got %q", lastQuery)
+	queryMu.Lock()
+	browseQueryFound := false
+	for _, raw := range upstreamQueries {
+		values, err := url.ParseQuery(raw)
+		if err == nil && values.Get("countrycode") == "TR" && values.Get("name") == "jazz" {
+			browseQueryFound = true
+			break
+		}
+	}
+	queriesSnapshot := append([]string(nil), upstreamQueries...)
+	queryMu.Unlock()
+	if !browseQueryFound {
+		t.Fatalf("expected a browse request with country/name filters, got %q", queriesSnapshot)
 	}
 	if browseResp.Stations[0].Genre == "" || browseResp.Stations[0].Builtin {
 		t.Fatalf("unexpected station metadata: %+v", browseResp.Stations[0])

@@ -66,14 +66,14 @@ func CandidateProvidersForType(mediaType string) []string {
 		}
 	case "series", "tv":
 		return []string{
-			"hdfilmcehennemi", "diziyou", "dizimom", "dizipod", "dizibak",
+			"hdfilmcehennemi", "hdfilmcehennemi_stremio", "diziyou", "dizimom", "dizipod", "dizibak",
 			"anthology_diziler", "trdiziizle", "tvdiziler",
 			"vidlink", "vidmody", "diziboxizle", "yabancidizi",
 			"puhutv",
 		}
 	default: // "movie"
 		return []string{
-			"hdfilmcehennemi", "filmmodu", "hdfilmdelisi", "hdfilmizle",
+			"hdfilmcehennemi", "hdfilmcehennemi_stremio", "filmmodu", "hdfilmdelisi", "hdfilmizle",
 			"setfilmizle", "kultfilmler", "liderfilmizle", "webteizle",
 			"anthology_m3u", "youtube_dizifilm", "vidlink", "vidmody",
 		}

@@ -8,7 +8,7 @@ import (
 	"sync"
 )
 
-// Provider is the standard interface implemented by all 41 Anthology providers.
+// Provider is the standard interface implemented by all registered Atlas providers.
 type Provider interface {
 	ID() string
 	Name() string

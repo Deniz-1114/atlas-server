@@ -220,7 +220,7 @@ func (p *HDFilmIzleProvider) ResolveStream(ctx context.Context, streamID string)
 	var sources []StreamSource
 
 	var iframeURLs []string
-	reIframe := regexp.MustCompile(`(?i)(?:src|data-src)=["'](https?://[^"']+(?:vidrame|vidmoxy|setplay|fastplay)[^"']*)["']`)
+	reIframe := regexp.MustCompile(`(?i)(?:src|data-src)=["'](https?://[^"']+(?:vidrame|vidmoxy|setplay|fastplay|bysezo|filemoon|n1mwq)[^"']*)["']`)
 	for _, m := range reIframe.FindAllStringSubmatch(body, 10) {
 		iframeURLs = append(iframeURLs, strings.ReplaceAll(m[1], `\/`, `/`))
 	}
