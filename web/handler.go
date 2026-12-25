@@ -4315,6 +4315,20 @@ const material3HTML = `<!DOCTYPE html>
     .atlas-episode-row strong { flex:1; min-width:0; }
     @media(max-width:600px) { .atlas-episode-row { gap:9px; padding:9px; } .atlas-episode-still { width:104px; flex-basis:104px; } }
     .atlas-settings-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
+    .atlas-admin-dashboard { display:grid; gap:16px; }
+    .atlas-admin-kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(145px,1fr)); gap:12px; }
+    .atlas-admin-kpi { min-width:0; padding:16px; border:1px solid var(--md-sys-color-outline-variant); border-radius:16px; background:var(--md-sys-color-surface-container); }
+    .atlas-admin-kpi strong,.atlas-admin-kpi span { display:block; overflow:hidden; text-overflow:ellipsis; }
+    .atlas-admin-kpi strong { font-size:22px; line-height:1.2; }
+    .atlas-admin-kpi span { margin-top:5px; color:var(--md-sys-color-on-surface-variant); font-size:12px; }
+    .atlas-admin-cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr)); gap:14px; }
+    .atlas-admin-card { min-width:0; padding:18px; border:1px solid var(--md-sys-color-outline-variant); border-radius:17px; background:var(--md-sys-color-surface-container); }
+    .atlas-admin-card h3 { margin:0 0 7px; font-size:16px; }
+    .atlas-admin-card p { margin:0 0 14px; color:var(--md-sys-color-on-surface-variant); font-size:12.5px; line-height:1.5; }
+    .atlas-admin-actions { display:flex; flex-wrap:wrap; gap:8px; }
+    .atlas-admin-status { min-height:20px; color:var(--md-sys-color-on-surface-variant); font-size:12px; }
+    #tab-admin[hidden], #railTabAdmin[hidden], #bottomTabAdmin[hidden] { display:none !important; }
+    @media(max-width:600px) { .atlas-admin-kpi { padding:13px; } .atlas-admin-kpi strong { font-size:19px; } .atlas-admin-card { padding:15px; } }
     .atlas-settings-card { padding:20px; border:1px solid var(--md-sys-color-outline-variant); border-radius:18px; background:var(--md-sys-color-surface-container); }
     .atlas-settings-card h3 { margin:0 0 8px; font-size:17px; }
     .atlas-settings-card p { margin:0 0 14px; color:var(--md-sys-color-on-surface-variant); font-size:13px; line-height:1.5; }
@@ -4621,6 +4635,10 @@ const material3HTML = `<!DOCTYPE html>
           <div class="m3-rail-indicator m3-ripple-container"><svg class="m3-icon" viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94s-.02-.64-.07-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.2 7.2 0 0 0-1.62-.94l-.36-2.54A.49.49 0 0 0 13.9 2h-3.8a.49.49 0 0 0-.49.42L9.25 4.96c-.59.24-1.13.56-1.62.94l-2.39-.96a.5.5 0 0 0-.6.22L2.72 8.48a.5.5 0 0 0 .12.64l2.03 1.58a6.4 6.4 0 0 0 0 1.88l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.12.22.38.3.6.22l2.39-.96c.49.38 1.03.7 1.62.94l.36 2.54c.04.24.25.42.49.42h3.8c.24 0 .45-.18.49-.42l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.48 0 .6-.22l1.92-3.32a.5.5 0 0 0-.12-.64zM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg></div>
           <span class="m3-rail-label" data-tr="Ayarlar" data-en="Settings">Ayarlar</span>
         </button>
+        <button class="m3-rail-item" onclick="switchTab('admin')" id="railTabAdmin" title="Admin dashboard" hidden>
+          <div class="m3-rail-indicator m3-ripple-container"><svg class="m3-icon" viewBox="0 0 24 24"><path d="M12 2 3 6v5c0 5.25 3.84 10.17 9 11 5.16-.83 9-5.75 9-11V6l-9-4zm0 3.18 6 2.67V11c0 3.9-2.64 7.8-6 8.87C8.64 18.8 6 14.9 6 11V7.85l6-2.67zm-1 3.32v5h2v-5h-2zm0 7v2h2v-2h-2z"/></svg></div>
+          <span class="m3-rail-label" data-tr="Yönetim" data-en="Admin">Yönetim</span>
+        </button>
       </nav>
 
       <div class="m3-rail-footer">
@@ -4635,7 +4653,7 @@ const material3HTML = `<!DOCTYPE html>
         <div class="m3-top-brand">
           <button class="atlas-top-logo-button" type="button" onclick="switchTab('search')" aria-label="Atlas home" title="Atlas home"><img src="/logo.png?v=atlas" class="m3-mobile-logo" alt=""></button>
           <span class="m3-top-title">Atlas</span>
-          <button class="atlas-ver-pill" id="atlasVersionBadge" type="button" style="display:none;" onclick="openVersionInfo()" aria-haspopup="dialog" aria-controls="atlasVersionModal" title="About this build">v0.1.29</button>
+          <button class="atlas-ver-pill" id="atlasVersionBadge" type="button" style="display:none;" onclick="openVersionInfo()" aria-haspopup="dialog" aria-controls="atlasVersionModal" title="About this build">v0.1.30</button>
           <span class="atlas-sec-pill ok atlas-hide-xs" id="atlasTlsBadge" style="display:none; cursor:default;" title="HTTPS / TLS Active">
             <svg class="atlas-ico atlas-ico-xs" viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>
             <span>HTTPS</span>
@@ -5158,7 +5176,7 @@ const material3HTML = `<!DOCTYPE html>
         <section id="tab-settings" class="m3-tab-pane">
           <div class="m3-section-header"><div><h2 class="m3-section-title" data-tr="Ayarlar" data-en="Settings">Ayarlar</h2><div class="m3-section-subtitle" data-tr="Hesap, görünüm, sağlayıcılar, akış ve yönetim ayarlarınızı yönetin." data-en="Manage your account, appearance, providers, streams, and admin settings.">Hesap, görünüm, sağlayıcılar, akış ve yönetim ayarlarınızı yönetin.</div></div></div>
           <div class="atlas-settings-grid">
-            <section class="atlas-settings-card"><h3 data-tr="Hesap ve güvenlik" data-en="Account & security">Hesap ve güvenlik</h3><p id="settingsAccountSummary">—</p><div id="settingsAccountActions" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;"></div><div class="atlas-setting-row" style="display:block;"><div style="font-size:13px;font-weight:600;margin-bottom:8px;" data-tr="Yönetici API anahtarı" data-en="Admin API token">Yönetici API anahtarı</div><div style="display:flex;gap:8px;flex-wrap:wrap;"><input type="password" id="settingsAdminTokenInput" placeholder="X-Atlas-Token" autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();saveAtlasAdminToken('settingsAdminTokenInput');}" style="flex:1;min-width:180px;padding:9px 11px;border-radius:9px;border:1px solid var(--md-sys-color-outline-variant);background:var(--md-sys-color-surface-container-high);color:var(--md-sys-color-on-surface);font:12px ui-monospace,SFMono-Regular,Menlo,monospace;"><button class="m3-pill-btn" type="button" onclick="saveAtlasAdminToken('settingsAdminTokenInput')" data-tr="Kaydet" data-en="Save">Kaydet</button></div><div id="settingsAdminTokenState" style="margin-top:5px;font-size:11px;color:var(--md-sys-color-on-surface-variant);"></div></div><div class="atlas-setting-row" style="display:block;"><div style="font-size:13px;font-weight:600;margin-bottom:8px;" data-tr="Movie of the Night API anahtarı" data-en="Movie of the Night API key">Movie of the Night API anahtarı</div><div style="display:flex;gap:8px;flex-wrap:wrap;"><input type="password" id="settingsMovieOfTheNightApiKeyInput" placeholder="API key" autocomplete="new-password" onkeydown="if(event.key==='Enter'){event.preventDefault();saveMovieOfTheNightApiKey('settingsMovieOfTheNightApiKeyInput');}" style="flex:1;min-width:180px;padding:9px 11px;border-radius:9px;border:1px solid var(--md-sys-color-outline-variant);background:var(--md-sys-color-surface-container-high);color:var(--md-sys-color-on-surface);font:12px ui-monospace,SFMono-Regular,Menlo,monospace;"><button class="m3-pill-btn" type="button" onclick="saveMovieOfTheNightApiKey('settingsMovieOfTheNightApiKeyInput')" data-tr="Kaydet" data-en="Save">Kaydet</button><button class="m3-pill-btn" type="button" onclick="clearMovieOfTheNightApiKey()" data-tr="Sil" data-en="Clear">Sil</button></div><div style="font-size:11px;color:var(--md-sys-color-on-surface-variant);margin-top:6px;" data-tr="Movie of the Night Developers veya RapidAPI anahtarı kabul edilir." data-en="Movie of the Night Developers or RapidAPI keys are supported.">Movie of the Night Developers veya RapidAPI anahtarı kabul edilir.</div><div id="settingsMovieOfTheNightApiKeyState" style="margin-top:5px;font-size:11px;color:var(--md-sys-color-on-surface-variant);"></div></div></section>
+            <section class="atlas-settings-card"><h3 data-tr="Hesap ve güvenlik" data-en="Account & security">Hesap ve güvenlik</h3><p id="settingsAccountSummary">—</p><div id="settingsAccountActions" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;"></div><div class="atlas-setting-row" style="display:block;"><div style="font-size:13px;font-weight:600;margin-bottom:8px;" data-tr="Yönetici API anahtarı" data-en="Admin API token">Yönetici API anahtarı</div><div style="font-size:11px;color:var(--md-sys-color-on-surface-variant);margin:-2px 0 8px;" data-tr="PC başlatıcısındaki Güvenlik ayarlarından oluşturduğunuz jetonu buraya yapıştırın." data-en="Paste the token generated in the PC Launcher's Security settings here.">PC başlatıcısındaki Güvenlik ayarlarından oluşturduğunuz jetonu buraya yapıştırın.</div><div style="display:flex;gap:8px;flex-wrap:wrap;"><input type="password" id="settingsAdminTokenInput" placeholder="X-Atlas-Token" autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();saveAtlasAdminToken('settingsAdminTokenInput');}" style="flex:1;min-width:180px;padding:9px 11px;border-radius:9px;border:1px solid var(--md-sys-color-outline-variant);background:var(--md-sys-color-surface-container-high);color:var(--md-sys-color-on-surface);font:12px ui-monospace,SFMono-Regular,Menlo,monospace;"><button class="m3-pill-btn" type="button" onclick="saveAtlasAdminToken('settingsAdminTokenInput')" data-tr="Kaydet" data-en="Save">Kaydet</button></div><div id="settingsAdminTokenState" style="margin-top:5px;font-size:11px;color:var(--md-sys-color-on-surface-variant);"></div></div><div class="atlas-setting-row" style="display:block;"><div style="font-size:13px;font-weight:600;margin-bottom:8px;" data-tr="Movie of the Night API anahtarı" data-en="Movie of the Night API key">Movie of the Night API anahtarı</div><div style="display:flex;gap:8px;flex-wrap:wrap;"><input type="password" id="settingsMovieOfTheNightApiKeyInput" placeholder="API key" autocomplete="new-password" onkeydown="if(event.key==='Enter'){event.preventDefault();saveMovieOfTheNightApiKey('settingsMovieOfTheNightApiKeyInput');}" style="flex:1;min-width:180px;padding:9px 11px;border-radius:9px;border:1px solid var(--md-sys-color-outline-variant);background:var(--md-sys-color-surface-container-high);color:var(--md-sys-color-on-surface);font:12px ui-monospace,SFMono-Regular,Menlo,monospace;"><button class="m3-pill-btn" type="button" onclick="saveMovieOfTheNightApiKey('settingsMovieOfTheNightApiKeyInput')" data-tr="Kaydet" data-en="Save">Kaydet</button><button class="m3-pill-btn" type="button" onclick="clearMovieOfTheNightApiKey()" data-tr="Sil" data-en="Clear">Sil</button></div><div style="font-size:11px;color:var(--md-sys-color-on-surface-variant);margin-top:6px;" data-tr="Movie of the Night Developers veya RapidAPI anahtarı kabul edilir." data-en="Movie of the Night Developers or RapidAPI keys are supported.">Movie of the Night Developers veya RapidAPI anahtarı kabul edilir.</div><div id="settingsMovieOfTheNightApiKeyState" style="margin-top:5px;font-size:11px;color:var(--md-sys-color-on-surface-variant);"></div></div></section>
             <section class="atlas-settings-card"><h3 data-tr="Görünüm" data-en="Appearance">Görünüm</h3><p data-tr="Tema, vurgu rengi ve dil tercihleri." data-en="Theme, accent color, and language.">Tema, vurgu rengi ve dil tercihleri.</p><div class="atlas-setting-row"><span data-tr="Tema" data-en="Theme">Tema</span><div class="atlas-ap-row"><button class="atlas-ap-chip" id="settingsThemeDark" onclick="setWebUIPref('theme','dark')" data-tr="Koyu" data-en="Dark">Koyu</button><button class="atlas-ap-chip" id="settingsThemeLight" onclick="setWebUIPref('theme','light')" data-tr="Açık" data-en="Light">Açık</button></div></div><div class="atlas-setting-row"><span data-tr="Vurgu" data-en="Accent">Vurgu</span><div class="atlas-ap-row"><button class="atlas-swatch-btn" id="settingsAccentCoral" style="background:#F59879" title="Coral" aria-label="Coral" onclick="setWebUIPref('palette','coral')"></button><button class="atlas-swatch-btn" id="settingsAccentOcean" style="background:#73B7FF" title="Ocean" aria-label="Ocean" onclick="setWebUIPref('palette','ocean')"></button><button class="atlas-swatch-btn" id="settingsAccentForest" style="background:#72D6A0" title="Forest" aria-label="Forest" onclick="setWebUIPref('palette','forest')"></button><button class="atlas-swatch-btn" id="settingsAccentViolet" style="background:#C2A0FF" title="Violet" aria-label="Violet" onclick="setWebUIPref('palette','violet')"></button></div></div><div class="atlas-setting-row"><span data-tr="Dil" data-en="Language">Dil</span><div class="atlas-ap-row"><button class="atlas-ap-chip" id="settingsLangTr" onclick="setWebUIPref('lang','tr')">Türkçe</button><button class="atlas-ap-chip" id="settingsLangEn" onclick="setWebUIPref('lang','en')">English</button></div></div><div style="margin-top:12px;"><button class="atlas-ap-sync" id="settingsSyncAppearanceBtn" type="button" onclick="syncWebUIPrefsFromServer()"><span data-tr="Uygulama temasıyla eşitle" data-en="Sync with Android app">Uygulama temasıyla eşitle</span></button></div></section>
             <section class="atlas-settings-card"><h3 data-tr="Kişiselleştirme" data-en="Personalization">Kişiselleştirme</h3><p data-tr="Bu tercihler yalnızca bu tarayıcıda saklanır." data-en="These preferences are stored in this browser only.">Bu tercihler yalnızca bu tarayıcıda saklanır.</p><div class="atlas-setting-row"><span data-tr="Daha kompakt içerik kartları" data-en="Compact content cards">Daha kompakt içerik kartları</span><input class="atlas-setting-switch" type="checkbox" id="prefCompactCards" onchange="setLocalCustomization('compact',this.checked)"></div><div class="atlas-setting-row"><span data-tr="Hareket azaltma" data-en="Reduce motion">Hareket azaltma</span><input class="atlas-setting-switch" type="checkbox" id="prefReduceMotion" onchange="setLocalCustomization('reduce_motion',this.checked)"></div><div class="atlas-setting-row"><span data-tr="Oynatıcıyı otomatik başlat" data-en="Autoplay when ready">Oynatıcıyı otomatik başlat</span><input class="atlas-setting-switch" type="checkbox" id="prefAutoplay" onchange="setLocalCustomization('autoplay',this.checked)"></div><div class="atlas-setting-row"><span data-tr="İzleme geçmişini temizle" data-en="Clear watch history">İzleme geçmişini temizle</span><button class="m3-pill-btn" type="button" onclick="clearWatchHistory()" data-tr="Temizle" data-en="Clear">Temizle</button></div></section>
             <section class="atlas-settings-card"><h3 data-tr="İzlemeye devam et" data-en="Continue watching">İzlemeye devam et</h3><p data-tr="Son izledikleriniz ve kaldığınız yerler." data-en="Recently watched titles and your saved progress.">Son izledikleriniz ve kaldığınız yerler.</p><div id="settingsWatchHistory" class="atlas-history-grid"></div></section>
@@ -5187,6 +5205,59 @@ const material3HTML = `<!DOCTYPE html>
             </div>
             <div id="providersGrid" class="m3-providers-grid"></div>
           </section>
+        </section>
+
+        <!-- ADMIN DASHBOARD (visible after a token is saved in Settings) -->
+        <section id="tab-admin" class="m3-tab-pane">
+          <div class="m3-section-header">
+            <div>
+              <h2 class="m3-section-title" data-tr="Yönetici Paneli" data-en="Admin Dashboard">Yönetici Paneli</h2>
+              <div class="m3-section-subtitle" data-tr="Sunucu durumunu görüntüleyin ve yayın, EPG, radyo ve yedekleme ayarlarını yönetin." data-en="Review server health and manage streams, EPG, radio, and backups.">Sunucu durumunu görüntüleyin ve yayın, EPG, radyo ve yedekleme ayarlarını yönetin.</div>
+            </div>
+            <button class="m3-pill-btn" type="button" onclick="loadAdminDashboard()" data-tr="Durumu yenile" data-en="Refresh status">Durumu yenile</button>
+          </div>
+          <div class="atlas-admin-dashboard">
+            <div id="adminDashboardStatus" class="atlas-admin-status" role="status" aria-live="polite" data-tr="Sunucu bilgileri yükleniyor…" data-en="Loading server status…">Sunucu bilgileri yükleniyor…</div>
+            <div class="atlas-admin-kpis" aria-label="Server overview">
+              <div class="atlas-admin-kpi"><strong id="adminKpiVersion">—</strong><span data-tr="Sunucu sürümü" data-en="Server version">Sunucu sürümü</span></div>
+              <div class="atlas-admin-kpi"><strong id="adminKpiChannels">—</strong><span data-tr="Canlı TV kanalı" data-en="Live TV channels">Canlı TV kanalı</span></div>
+              <div class="atlas-admin-kpi"><strong id="adminKpiRadio">—</strong><span data-tr="Etkin radyo istasyonu" data-en="Enabled radio stations">Etkin radyo istasyonu</span></div>
+              <div class="atlas-admin-kpi"><strong id="adminKpiMedia">—</strong><span data-tr="Yerel medya öğesi" data-en="Local media items">Yerel medya öğesi</span></div>
+              <div class="atlas-admin-kpi"><strong id="adminKpiProviders">—</strong><span data-tr="Sağlayıcı" data-en="Providers">Sağlayıcı</span></div>
+              <div class="atlas-admin-kpi"><strong id="adminKpiEpg">—</strong><span data-tr="EPG program eşleşmesi" data-en="EPG programme matches">EPG program eşleşmesi</span></div>
+            </div>
+            <div class="atlas-admin-cards">
+              <section class="atlas-admin-card">
+                <h3 data-tr="Canlı TV ve EPG" data-en="Live TV & EPG">Canlı TV ve EPG</h3>
+                <p data-tr="Kanal listelerini, M3U kaynaklarını ve rehber verilerini yönetin." data-en="Manage channel lists, M3U sources, and guide data.">Kanal listelerini, M3U kaynaklarını ve rehber verilerini yönetin.</p>
+                <div class="atlas-admin-actions">
+                  <button class="m3-pill-btn primary" type="button" onclick="openAdminSources()" data-tr="Kaynakları yönet" data-en="Manage sources">Kaynakları yönet</button>
+                  <button class="m3-pill-btn" type="button" onclick="adminRefreshEpg()" data-tr="EPG'yi yenile" data-en="Refresh EPG">EPG'yi yenile</button>
+                  <button class="m3-pill-btn" type="button" onclick="adminReloadChannels()" data-tr="Kanalları yenile" data-en="Reload channels">Kanalları yenile</button>
+                </div>
+              </section>
+              <section class="atlas-admin-card">
+                <h3 data-tr="Akış sağlığı" data-en="Stream health">Akış sağlığı</h3>
+                <p data-tr="Erişilebilir canlı yayınları kontrol edin; sonuçlar mevcut Canlı TV sağlık görünümünde de gösterilir." data-en="Check live stream availability; results also appear in the Live TV health view.">Erişilebilir canlı yayınları kontrol edin; sonuçlar mevcut Canlı TV sağlık görünümünde de gösterilir.</p>
+                <div class="atlas-admin-actions"><button class="m3-pill-btn primary" type="button" onclick="adminRunHealthCheck()" data-tr="Sağlık kontrolü başlat" data-en="Run health check">Sağlık kontrolü başlat</button><button class="m3-pill-btn" type="button" onclick="switchTab('live')" data-tr="Canlı TV'yi aç" data-en="Open Live TV">Canlı TV'yi aç</button></div>
+              </section>
+              <section class="atlas-admin-card">
+                <h3 data-tr="Radyo ve medya" data-en="Radio & media">Radyo ve medya</h3>
+                <p data-tr="İstasyonları düzenleyin veya yerel medya dosyalarını yönetin." data-en="Edit radio stations or manage local media files.">İstasyonları düzenleyin veya yerel medya dosyalarını yönetin.</p>
+                <div class="atlas-admin-actions"><button class="m3-pill-btn primary" type="button" onclick="openMediaAdmin('radio')" data-tr="Radyoyu yönet" data-en="Manage radio">Radyoyu yönet</button><button class="m3-pill-btn" type="button" onclick="openMediaAdmin('media')" data-tr="Medya dosyaları" data-en="Media files">Medya dosyaları</button></div>
+              </section>
+              <section class="atlas-admin-card">
+                <h3 data-tr="Filmler ve sağlayıcılar" data-en="Movies & providers">Filmler ve sağlayıcılar</h3>
+                <p data-tr="Sağlayıcı kataloğunu gözden geçirin ve uygulama ayarlarına geçin." data-en="Review provider catalogs and open application settings.">Sağlayıcı kataloğunu gözden geçirin ve uygulama ayarlarına geçin.</p>
+                <div class="atlas-admin-actions"><button class="m3-pill-btn primary" type="button" onclick="openProviderAdmin()" data-tr="Sağlayıcıları yönet" data-en="Manage providers">Sağlayıcıları yönet</button><button class="m3-pill-btn" type="button" onclick="switchTab('settings')" data-tr="Uygulama ayarları" data-en="App settings">Uygulama ayarları</button></div>
+              </section>
+              <section class="atlas-admin-card">
+                <h3 data-tr="Yedekleme" data-en="Backups">Yedekleme</h3>
+                <p data-tr="Kanal tercihlerini, kaynakları, radyo istasyonlarını ve kitaplık verilerini dışa aktarın veya mevcut yedekleme araçlarını açın." data-en="Export channel preferences, sources, radio stations, and library data, or open the existing backup tools.">Kanal tercihlerini, kaynakları, radyo istasyonlarını ve kitaplık verilerini dışa aktarın veya mevcut yedekleme araçlarını açın.</p>
+                <div class="atlas-admin-actions"><button class="m3-pill-btn primary" type="button" onclick="adminDownloadBackup()" data-tr="Yedek indir" data-en="Download backup">Yedek indir</button><button class="m3-pill-btn" type="button" onclick="openAdminSources()" data-tr="Yedeği geri yükle" data-en="Restore a backup">Yedeği geri yükle</button></div>
+              </section>
+            </div>
+          </div>
         </section>
 
         <!-- TAB 6: YOUTUBE -->
@@ -5302,6 +5373,10 @@ const material3HTML = `<!DOCTYPE html>
       <button class="m3-bottom-item" onclick="switchTab('settings')" id="bottomTabSettings" title="Settings">
         <div class="m3-bottom-indicator m3-ripple-container"><svg class="m3-icon" viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94s-.02-.64-.07-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.2 7.2 0 0 0-1.62-.94l-.36-2.54A.49.49 0 0 0 13.9 2h-3.8a.49.49 0 0 0-.49.42L9.25 4.96c-.59.24-1.13.56-1.62.94l-2.39-.96a.5.5 0 0 0-.6.22L2.72 8.48a.5.5 0 0 0 .12.64l2.03 1.58a6.4 6.4 0 0 0 0 1.88l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.12.22.38.3.6.22l2.39-.96c.49.38 1.03.7 1.62.94l.36 2.54c.04.24.25.42.49.42h3.8c.24 0 .45-.18.49-.42l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.48 0 .6-.22l1.92-3.32a.5.5 0 0 0-.12-.64zM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg></div>
         <span class="m3-bottom-label" data-tr="Ayarlar" data-en="Settings">Ayarlar</span>
+      </button>
+      <button class="m3-bottom-item" onclick="switchTab('admin')" id="bottomTabAdmin" title="Admin dashboard" hidden>
+        <div class="m3-bottom-indicator m3-ripple-container"><svg class="m3-icon" viewBox="0 0 24 24"><path d="M12 2 3 6v5c0 5.25 3.84 10.17 9 11 5.16-.83 9-5.75 9-11V6l-9-4zm0 3.18 6 2.67V11c0 3.9-2.64 7.8-6 8.87C8.64 18.8 6 14.9 6 11V7.85l6-2.67zm-1 3.32v5h2v-5h-2zm0 7v2h2v-2h-2z"/></svg></div>
+        <span class="m3-bottom-label" data-tr="Yönetim" data-en="Admin">Yönetim</span>
       </button>
     </nav>
   </div>
@@ -7097,7 +7172,7 @@ const material3HTML = `<!DOCTYPE html>
     var atlasRestoringUIState = false;
     var atlasUIStateSaveTimer = null;
     var atlasUIState = null;
-    var atlasPersistentTabs = ['search', 'youtube', 'library', 'live', 'media', 'settings'];
+    var atlasPersistentTabs = ['search', 'youtube', 'library', 'live', 'media', 'settings', 'admin'];
     var atlasPersistentInputIDs = ['searchInput', 'librarySearchInput', 'liveSearchInput', 'providerSearchInput', 'streamingProviderSearch', 'streamingMoviesSearch', 'musicQuery', 'mrRadioSearch', 'mrMediaSearch', 'mrRadioDiscoverQuery', 'mrRadioDiscoverCountry', 'ytSearchInput', 'ytChannelSearch'];
 
     function atlasUIStateKey() {
@@ -7138,6 +7213,7 @@ const material3HTML = `<!DOCTYPE html>
       if (!state || typeof state !== 'object' || Array.isArray(state)) state = {};
       atlasUIState = state;
       if (state.tab === 'providers') state.tab = 'settings';
+      if (state.tab === 'admin' && !atlasAdminToken) state.tab = 'settings';
       var validTabs = atlasPersistentTabs;
       if (validTabs.indexOf(state.tab) >= 0) currentTab = state.tab;
       if (['all', 'movie', 'series', 'anime'].indexOf(state.libraryFilter) >= 0) activeFilter = state.libraryFilter;
@@ -7259,6 +7335,10 @@ const material3HTML = `<!DOCTYPE html>
 
     function switchTab(tab) {
       if (tab === 'providers') tab = 'settings';
+      if (tab === 'admin' && !atlasAdminToken) {
+        showToast(t('Yönetici jetonunu Ayarlar bölümüne ekleyin.', 'Add the admin token in Settings first.'), 'warn');
+        tab = 'settings';
+      }
       if (atlasPersistentTabs.indexOf(tab) < 0) return;
       if (atlasUIStateReady && !atlasRestoringUIState) saveAtlasUIState();
       var previousTab = currentTab;
@@ -7269,6 +7349,7 @@ const material3HTML = `<!DOCTYPE html>
         ['live', 'railTabLive', 'bottomTabLive', 'tab-live'],
         ['media', 'railTabMedia', 'bottomTabMedia', 'tab-media'],
         ['settings', 'railTabSettings', 'bottomTabSettings', 'tab-settings'],
+        ['admin', 'railTabAdmin', 'bottomTabAdmin', 'tab-admin'],
         ['youtube', 'railTabYouTube', 'bottomTabYouTube', 'tab-youtube']
       ];
       for (var i = 0; i < map.length; i++) {
@@ -7288,6 +7369,7 @@ const material3HTML = `<!DOCTYPE html>
         renderSettingsPage();
         loadProviders();
       }
+      if (tab === 'admin') loadAdminDashboard();
       if (tab === 'search') {
         if (atlasUIStateReady && !atlasRestoringUIState && searchInputEl && searchInputEl.value.trim()) doSearch(searchInputEl.value.trim());
         else renderWatchProgress();
@@ -10001,8 +10083,13 @@ const material3HTML = `<!DOCTYPE html>
       if (status) {
         status.innerHTML = atlasAdminToken
           ? ('<span style="display:inline-flex;align-items:center;gap:4px;color:var(--atlas-success-soft);">' + atlasIcon('check', 12) + t('Anahtar bu tarayıcıda kayıtlı', 'Token saved in this browser') + '</span>')
-          : t('İsteğe bağlı — salt-okunur modda gerekir', 'Optional — only needed in read-only mode');
+          : t('PC başlatıcısı jetonunu yapıştırarak Yönetici Paneli’ni açın.', 'Paste your PC launcher token to enable the Admin Dashboard.');
       }
+      var hasAdminToken = !!atlasAdminToken;
+      var railAdmin = document.getElementById('railTabAdmin');
+      var bottomAdmin = document.getElementById('bottomTabAdmin');
+      if (railAdmin) railAdmin.hidden = !hasAdminToken;
+      if (bottomAdmin) bottomAdmin.hidden = !hasAdminToken;
       var badge = document.getElementById('atlasAdminBadge');
       var badgeIco = document.getElementById('atlasAdminBadgeIcon');
       var badgeTxt = document.getElementById('atlasAdminBadgeText');
@@ -10028,9 +10115,150 @@ const material3HTML = `<!DOCTYPE html>
         else localStorage.removeItem(ATLAS_ADMIN_TOKEN_KEY);
       } catch (e) {}
       updateAtlasAdminTokenUI();
+      if (!atlasAdminToken && currentTab === 'admin') switchTab('settings');
       showToast(atlasAdminToken
-        ? t('Yönetici anahtarı kaydedildi', 'Admin token saved')
-        : t('Yönetici anahtarı temizlendi', 'Admin token cleared'), 'key');
+        ? t('Jeton kaydedildi. Yönetici Paneli menüde kullanılabilir.', 'Token saved. Admin Dashboard is now available in navigation.')
+        : t('Yönetici jetonu temizlendi', 'Admin token cleared'), 'key');
+    }
+
+    function setAdminDashboardStatus(message, isError) {
+      var status = document.getElementById('adminDashboardStatus');
+      if (!status) return;
+      status.textContent = message || '';
+      status.style.color = isError ? 'var(--md-sys-color-error)' : '';
+    }
+
+    async function adminFetchJSON(path, options) {
+      var init = options || {};
+      init.headers = Object.assign({}, authHeaders(), init.headers || {});
+      var response = await fetch(path, init);
+      var data = await response.json().catch(function() { return {}; });
+      if (!response.ok) throw new Error(data.error || ('HTTP ' + response.status));
+      return data;
+    }
+
+    async function loadAdminDashboard() {
+      if (!atlasAdminToken) {
+        setAdminDashboardStatus(t('Yönetici jetonunu Ayarlar bölümünden ekleyin.', 'Add the admin token in Settings to open this dashboard.'), true);
+        return;
+      }
+      setAdminDashboardStatus(t('Sunucu bilgileri yükleniyor…', 'Loading server status…'));
+      try {
+        var data = await adminFetchJSON('/api/status', { cache: 'no-store' });
+        serverStatusInfo = data || null;
+        var put = function(id, value) {
+          var el = document.getElementById(id);
+          if (el) el.textContent = value === undefined || value === null || value === '' ? '—' : String(value);
+        };
+        put('adminKpiVersion', data.version ? 'v' + String(data.version).replace(/^v/i, '') : '—');
+        put('adminKpiChannels', data.live_channels_count);
+        put('adminKpiRadio', data.radio_stations_count);
+        put('adminKpiMedia', data.local_media_count);
+        put('adminKpiProviders', data.providers_count);
+        var details = [];
+        if (data.tls_enabled) details.push('HTTPS/TLS');
+        if (data.multi_user) details.push(t('Çok kullanıcılı', 'Multi-user'));
+        try {
+          var epgData = await adminFetchJSON('/api/live/epg/status', { cache: 'no-store' });
+          var epg = epgData.epg || {};
+          put('adminKpiEpg', epg.channels_matched || 0);
+          if (epg.last_updated) details.push(t('EPG güncellendi: ', 'EPG updated: ') + new Date(epg.last_updated * 1000).toLocaleString());
+        } catch (epgError) {
+          put('adminKpiEpg', '—');
+          details.push(t('EPG durumu alınamadı', 'EPG status unavailable'));
+        }
+        try {
+          var healthData = await adminFetchJSON('/api/live/health', { cache: 'no-store' });
+          var health = healthData.summary || {};
+          if (health.running) details.push(t('Akış kontrolü sürüyor', 'Stream check running'));
+          else if (health.finished_at || health.started_at) details.push(t('Son akış kontrolü: ', 'Last stream check: ') + new Date((health.finished_at || health.started_at) * 1000).toLocaleString());
+        } catch (healthError) {}
+        setAdminDashboardStatus(t('Yönetici jetonu bu tarayıcıda kayıtlı. Korunan işlemler, başlatıcı tarafından doğrulanır.', 'Admin token is saved in this browser. Protected actions are validated by the launcher.') + (details.length ? ' · ' + details.join(' · ') : ''));
+      } catch (error) {
+        setAdminDashboardStatus(t('Sunucu özeti alınamadı: ', 'Could not load server overview: ') + error.message, true);
+      }
+    }
+
+    async function openAdminSources() {
+      if (!atlasAdminToken) return;
+      switchTab('live');
+      await openExtraSourcesModal();
+    }
+
+    function openMediaAdmin(tab) {
+      if (!atlasAdminToken) return;
+      openMediaRadioModal(tab);
+    }
+
+    function openProviderAdmin() {
+      if (!atlasAdminToken) return;
+      switchTab('settings');
+      setTimeout(function() {
+        var heading = document.getElementById('providersHeading');
+        if (heading) heading.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 80);
+    }
+
+    async function adminRefreshEpg() {
+      try {
+        setAdminDashboardStatus(t('EPG yenileniyor…', 'Refreshing EPG…'));
+        var data = await adminFetchJSON('/api/live/epg/refresh', { method: 'POST' });
+        var epg = data.epg || {};
+        setAdminDashboardStatus(t('EPG yenilendi: ', 'EPG refreshed: ') + (epg.channels_matched || 0) + t(' kanal eşleşti.', ' channels matched.'));
+        await loadAdminDashboard();
+      } catch (error) {
+        setAdminDashboardStatus(t('EPG yenilenemedi: ', 'Could not refresh EPG: ') + error.message, true);
+      }
+    }
+
+    async function adminReloadChannels() {
+      try {
+        setAdminDashboardStatus(t('Kanal listeleri yenileniyor…', 'Reloading channel lists…'));
+        var data = await adminFetchJSON('/api/live/reload', { method: 'POST' });
+        var count = data.stats && data.stats.total_channels;
+        setAdminDashboardStatus(t('Kanal listeleri yenilendi.', 'Channel lists reloaded.') + (count !== undefined ? ' ' + count + t(' kanal.', ' channels.') : ''));
+        await loadAdminDashboard();
+      } catch (error) {
+        setAdminDashboardStatus(t('Kanal listeleri yenilenemedi: ', 'Could not reload channels: ') + error.message, true);
+      }
+    }
+
+    async function adminRunHealthCheck() {
+      try {
+        setAdminDashboardStatus(t('Akış sağlık kontrolü başlatılıyor…', 'Starting stream health check…'));
+        var data = await adminFetchJSON('/api/live/health/check?force=1', { method: 'POST' });
+        liveHealthSummary = data.summary || null;
+        scheduleLiveHealthPoll();
+        setAdminDashboardStatus(t('Akış sağlık kontrolü başlatıldı; tamamlanınca sonuçlar Canlı TV bölümünde görünür.', 'Stream health check started; results will appear in the Live TV section when complete.'));
+      } catch (error) {
+        setAdminDashboardStatus(t('Akış sağlık kontrolü başlatılamadı: ', 'Could not start stream health check: ') + error.message, true);
+      }
+    }
+
+    async function adminDownloadBackup() {
+      try {
+        setAdminDashboardStatus(t('Yedek hazırlanıyor…', 'Preparing backup…'));
+        var response = await fetch('/api/backup?download=1', { headers: authHeaders(), cache: 'no-store' });
+        if (!response.ok) {
+          var errorData = await response.json().catch(function() { return {}; });
+          throw new Error(errorData.error || ('HTTP ' + response.status));
+        }
+        var blob = await response.blob();
+        var disposition = response.headers.get('Content-Disposition') || '';
+        var match = disposition.match(/filename="?([^";]+)"?/i);
+        var filename = match ? match[1] : 'atlas-server-backup.json';
+        var url = URL.createObjectURL(blob);
+        var link = document.createElement('a');
+        link.href = url;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(function() { URL.revokeObjectURL(url); }, 1000);
+        setAdminDashboardStatus(t('Yedek indirildi.', 'Backup downloaded.'));
+      } catch (error) {
+        setAdminDashboardStatus(t('Yedek indirilemedi: ', 'Could not download backup: ') + error.message, true);
+      }
     }
 
     async function loadMovieOfTheNightApiKeyStatus() {
