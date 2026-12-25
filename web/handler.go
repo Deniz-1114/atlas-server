@@ -2215,6 +2215,53 @@ const material3HTML = `<!DOCTYPE html>
       line-height: 1.5;
     }
 
+    .atlas-streaming-cta {
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      gap: 15px;
+      margin: 18px 0 24px;
+      padding: 16px 20px;
+      border: 1px solid var(--md-sys-color-outline-variant);
+      border-radius: 18px;
+      background: linear-gradient(110deg, var(--md-sys-color-surface-container-high), var(--md-sys-color-surface-container) 68%);
+      box-shadow: var(--md-sys-elevation-1);
+    }
+    .atlas-streaming-cta-icon {
+      display: grid;
+      flex: 0 0 42px;
+      width: 42px;
+      height: 42px;
+      place-items: center;
+      border-radius: 14px;
+      color: var(--md-sys-color-primary);
+      background: var(--md-sys-color-primary-container);
+    }
+    .atlas-streaming-cta-icon svg { width: 22px; height: 22px; fill: currentColor; }
+    .atlas-streaming-cta-copy { flex: 1 1 auto; min-width: 0; text-align: left; }
+    .atlas-streaming-cta-title {
+      margin: 0;
+      color: var(--md-sys-color-on-surface);
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -.2px;
+      line-height: 1.3;
+    }
+    .atlas-streaming-cta-desc {
+      margin: 4px 0 0;
+      color: var(--md-sys-color-on-surface-variant);
+      font-size: 12.5px;
+      line-height: 1.45;
+    }
+    .atlas-streaming-cta-button { flex: 0 0 auto; gap: 8px; white-space: nowrap; }
+    .atlas-streaming-cta-button svg { width: 16px; height: 16px; fill: currentColor; }
+    @media (max-width: 600px) {
+      .atlas-streaming-cta { align-items: flex-start; flex-wrap: wrap; gap: 11px 12px; padding: 15px; }
+      .atlas-streaming-cta-icon { flex-basis: 38px; width: 38px; height: 38px; border-radius: 12px; }
+      .atlas-streaming-cta-copy { flex-basis: calc(100% - 50px); }
+      .atlas-streaming-cta-button { width: 100%; justify-content: center; }
+    }
+
     .m3-banner-actions {
       display: flex;
       gap: 10px;
@@ -3165,22 +3212,6 @@ const material3HTML = `<!DOCTYPE html>
       --md-sys-color-primary-container: #ECE2FF;
       --md-sys-color-on-primary-container: #391B66;
     }
-    .atlas-appearance-wrap { position: relative; }
-    .atlas-appearance-popover {
-      display: none;
-      position: absolute;
-      right: 0;
-      top: calc(100% + 8px);
-      width: 248px;
-      padding: 14px;
-      border-radius: 16px;
-      background: var(--md-sys-color-surface-container);
-      border: 1px solid var(--md-sys-color-outline-variant);
-      box-shadow: var(--md-sys-elevation-4);
-      z-index: 1200;
-      color: var(--md-sys-color-on-surface);
-    }
-    .atlas-appearance-popover.open { display: block; }
     .atlas-ap-label {
       font-size: 11px;
       font-weight: 600;
@@ -4540,7 +4571,7 @@ const material3HTML = `<!DOCTYPE html>
         <div class="m3-top-brand">
           <button class="atlas-top-logo-button" type="button" onclick="switchTab('search')" aria-label="Atlas home" title="Atlas home"><img src="/logo.png?v=atlas" class="m3-mobile-logo" alt=""></button>
           <span class="m3-top-title">Atlas</span>
-          <button class="atlas-ver-pill" id="atlasVersionBadge" type="button" style="display:none;" onclick="openVersionInfo()" aria-haspopup="dialog" aria-controls="atlasVersionModal" title="About this build">v0.1.27</button>
+          <button class="atlas-ver-pill" id="atlasVersionBadge" type="button" style="display:none;" onclick="openVersionInfo()" aria-haspopup="dialog" aria-controls="atlasVersionModal" title="About this build">v0.1.28</button>
           <span class="atlas-sec-pill ok atlas-hide-xs" id="atlasTlsBadge" style="display:none; cursor:default;" title="HTTPS / TLS Active">
             <svg class="atlas-ico atlas-ico-xs" viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>
             <span>HTTPS</span>
@@ -4550,66 +4581,11 @@ const material3HTML = `<!DOCTYPE html>
         <div class="atlas-context-search-dock" id="atlasContextSearchDock" role="search" aria-label="Page search"></div>
 
         <div class="m3-top-actions">
-          <button class="atlas-sec-pill atlas-hide-xs" id="atlasAdminBadge" style="display:none;" onclick="openAppearanceForToken(event)" title="Admin API Token">
+          <button class="atlas-sec-pill atlas-hide-xs" id="atlasAdminBadge" style="display:none;" onclick="openAdminTokenSettings(event)" title="Admin API Token">
             <span id="atlasAdminBadgeIcon"></span>
             <span id="atlasAdminBadgeText"></span>
           </button>
 
-          <div class="atlas-appearance-wrap" id="atlasAppearanceWrap">
-            <button class="m3-pill-btn m3-ripple-container" id="atlasAppearanceBtn" onclick="toggleAppearanceMenu(event)" title="Tema ve Dil / Theme & Language" aria-haspopup="true">
-              <span id="atlasThemeBadgeIcon" style="display:inline-flex;align-items:center;">
-                <svg class="atlas-ico atlas-ico-sm" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a5.389 5.389 0 0 1-4.4 2.26 5.403 5.403 0 0 1-3.14-9.8c-.44-.06-.9-.1-1.36-.1z"/></svg>
-              </span>
-              <span id="atlasLangBadge">TR</span>
-            </button>
-            <div class="atlas-appearance-popover" id="atlasAppearanceMenu" onclick="event.stopPropagation()">
-              <div class="atlas-ap-label" data-tr="Dil" data-en="Language">Dil</div>
-              <div class="atlas-ap-row">
-                <button class="atlas-ap-chip" id="apLangTr" onclick="setWebUIPref('lang','tr')">Türkçe</button>
-                <button class="atlas-ap-chip" id="apLangEn" onclick="setWebUIPref('lang','en')">English</button>
-              </div>
-              <div class="atlas-ap-label" data-tr="Tema" data-en="Theme">Tema</div>
-              <div class="atlas-ap-row">
-                <button class="atlas-ap-chip" id="apThemeDark" onclick="setWebUIPref('theme','dark')">
-                  <svg class="atlas-ico atlas-ico-xs" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a5.389 5.389 0 0 1-4.4 2.26 5.403 5.403 0 0 1-3.14-9.8c-.44-.06-.9-.1-1.36-.1z"/></svg>
-                  <span data-tr="Koyu" data-en="Dark">Koyu</span>
-                </button>
-                <button class="atlas-ap-chip" id="apThemeLight" onclick="setWebUIPref('theme','light')">
-                  <svg class="atlas-ico atlas-ico-xs" viewBox="0 0 24 24"><path d="M6.76 4.84l-1.8-1.79-1.41 1.41 1.79 1.79 1.42-1.41zM4 10.5H1v2h3v-2zm9-9.95h-2V3.5h2V.55zm7.45 3.91l-1.41-1.41-1.79 1.79 1.41 1.41 1.79-1.79zm-3.21 13.7l1.79 1.8 1.41-1.41-1.8-1.79-1.4 1.4zM20 10.5v2h3v-2h-3zm-8-5c-3.31 0-6 2.69-6 6s2.69 6 6 6 6-2.69 6-6-2.69-6-6-6zm-1 16.95h2V19.5h-2v2.95zm-7.45-3.91l1.41 1.41 1.79-1.8-1.41-1.41-1.79 1.8z"/></svg>
-                  <span data-tr="Açık" data-en="Light">Açık</span>
-                </button>
-              </div>
-              <div class="atlas-ap-label" data-tr="Vurgu Rengi" data-en="Accent Color">Vurgu Rengi</div>
-              <div class="atlas-ap-row" style="justify-content:space-between;">
-                <button class="atlas-swatch-btn" id="apAccentCoral" style="background:#F59879;" title="Sunrise Coral" aria-label="Sunrise Coral" onclick="setWebUIPref('palette','coral')"></button>
-                <button class="atlas-swatch-btn" id="apAccentOcean" style="background:#73B7FF;" title="Ocean Blue" aria-label="Ocean Blue" onclick="setWebUIPref('palette','ocean')"></button>
-                <button class="atlas-swatch-btn" id="apAccentForest" style="background:#72D6A0;" title="Forest Green" aria-label="Forest Green" onclick="setWebUIPref('palette','forest')"></button>
-                <button class="atlas-swatch-btn" id="apAccentViolet" style="background:#C2A0FF;" title="Violet" aria-label="Violet" onclick="setWebUIPref('palette','violet')"></button>
-              </div>
-              <button class="atlas-ap-sync" onclick="syncWebUIPrefsFromServer()">
-                <svg class="atlas-ico atlas-ico-xs" viewBox="0 0 24 24"><path d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
-                <span data-tr="Uygulama temasıyla eşitle" data-en="Sync with Android app">Uygulama temasıyla eşitle</span>
-              </button>
-              <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--md-sys-color-outline-variant);">
-                <div class="atlas-ap-label" data-tr="Yönetici API Anahtarı" data-en="Admin API Token">Yönetici API Anahtarı</div>
-                <div class="atlas-ap-row" style="gap:4px;">
-                  <input type="password" id="atlasAdminTokenInput" placeholder="X-Atlas-Token" autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();saveAtlasAdminToken();}" style="flex:1;min-width:0;padding:6px 8px;border-radius:8px;border:1px solid var(--md-sys-color-outline-variant);background:var(--md-sys-color-surface-container-high);color:var(--md-sys-color-on-surface);font-size:11.5px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;">
-                  <button class="atlas-ap-chip" style="flex:0 0 auto;padding:6px 11px;" onclick="saveAtlasAdminToken()" data-tr="Kaydet" data-en="Save">Kaydet</button>
-                </div>
-                <div id="atlasAdminTokenState" style="margin-top:5px;font-size:10.5px;color:var(--md-sys-color-on-surface-variant);display:flex;align-items:center;gap:4px;"></div>
-              </div>
-              <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--md-sys-color-outline-variant);">
-                <div class="atlas-ap-label" data-tr="Movie of the Night API Anahtarı" data-en="Movie of the Night API Key">Movie of the Night API Anahtarı</div>
-                <div class="atlas-ap-row" style="gap:4px;">
-                  <input type="password" id="movieOfTheNightApiKeyInput" placeholder="API key" autocomplete="new-password" onkeydown="if(event.key==='Enter'){event.preventDefault();saveMovieOfTheNightApiKey();}" style="flex:1;min-width:0;padding:6px 8px;border-radius:8px;border:1px solid var(--md-sys-color-outline-variant);background:var(--md-sys-color-surface-container-high);color:var(--md-sys-color-on-surface);font-size:11.5px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;">
-                  <button class="atlas-ap-chip" style="flex:0 0 auto;padding:6px 11px;" onclick="saveMovieOfTheNightApiKey()" data-tr="Kaydet" data-en="Save">Kaydet</button>
-                  <button class="atlas-ap-chip" style="flex:0 0 auto;padding:6px 11px;" onclick="clearMovieOfTheNightApiKey()" data-tr="Sil" data-en="Clear">Sil</button>
-                </div>
-                <div style="margin-top:4px;font-size:10px;color:var(--md-sys-color-on-surface-variant);" data-tr="Movie of the Night Developers veya RapidAPI anahtarı kabul edilir." data-en="Movie of the Night Developers or RapidAPI keys are supported.">Movie of the Night Developers veya RapidAPI anahtarı kabul edilir.</div>
-                <div id="movieOfTheNightApiKeyState" style="margin-top:5px;font-size:10.5px;color:var(--md-sys-color-on-surface-variant);"></div>
-              </div>
-            </div>
-          </div>
 
           <button class="m3-pill-btn m3-ripple-container" onclick="openConnectModal()" title="VLC, TV ve Ağ Bağlantısı">
             <svg class="atlas-ico atlas-ico-sm" viewBox="0 0 24 24"><path d="M4 6h18V4H4c-1.1 0-2 .9-2 2v11H0v3h14v-3H4V6zm19 2h-6c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h6c.55 0 1-.45 1-1V9c0-.55-.45-1-1-1zm-1 9h-4v-7h4v7z"/></svg>
@@ -4708,12 +4684,18 @@ const material3HTML = `<!DOCTYPE html>
             </div>
           </div>
 
-          <div class="m3-banner-card" style="margin-top:18px;display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;">
-            <div>
-              <div class="m3-banner-title"><span data-tr="Yayın Servisleri" data-en="Streaming Services">Yayın Servisleri</span></div>
-              <div class="m3-banner-desc" data-tr="Movie of the Night kataloğundaki servis ve filmleri keşfedin." data-en="Browse services and movies from the Movie of the Night catalogue.">Movie of the Night kataloğundaki servis ve filmleri keşfedin.</div>
+          <div class="atlas-streaming-cta" role="group" aria-labelledby="streamingServicesCtaTitle">
+            <span class="atlas-streaming-cta-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v7a2.5 2.5 0 0 1-2.5 2.5H13v2h3v2H8v-2h3v-2H6.5A2.5 2.5 0 0 1 4 12.5v-7ZM6.5 5a.5.5 0 0 0-.5.5v7a.5.5 0 0 0 .5.5h11a.5.5 0 0 0 .5-.5v-7a.5.5 0 0 0-.5-.5h-11ZM10 7l5 2.5-5 2.5V7Z"/></svg>
+            </span>
+            <div class="atlas-streaming-cta-copy">
+              <h2 class="atlas-streaming-cta-title" id="streamingServicesCtaTitle"><span data-tr="Yayın Servisleri" data-en="Streaming Services">Yayın Servisleri</span></h2>
+              <p class="atlas-streaming-cta-desc" data-tr="Movie of the Night kataloğundaki servis ve filmleri keşfedin." data-en="Browse services and movies from the Movie of the Night catalogue.">Movie of the Night kataloğundaki servis ve filmleri keşfedin.</p>
             </div>
-            <button type="button" class="m3-pill-btn primary m3-ripple-container" onclick="openStreamingServicesPage()"><span data-tr="Servisleri Keşfet" data-en="Browse Services">Servisleri Keşfet</span></button>
+            <button type="button" class="m3-pill-btn primary m3-ripple-container atlas-streaming-cta-button" onclick="openStreamingServicesPage()">
+              <span data-tr="Servisleri Keşfet" data-en="Browse Services">Servisleri Keşfet</span>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.29 8.71 15.58 12l-3.29 3.29 1.42 1.42 4.71-4.71-4.71-4.71-1.42 1.42ZM5 11h12v2H5z"/></svg>
+            </button>
           </div>
 
           <!-- Discover Featured Hero (visible when search input is empty) -->
@@ -6040,8 +6022,6 @@ const material3HTML = `<!DOCTYPE html>
         if (typeof closeExtraSourcesModal === 'function') closeExtraSourcesModal();
         if (typeof closeEditChannelModal === 'function') closeEditChannelModal();
         if (typeof closeVersionInfo === 'function') closeVersionInfo();
-        var menu = document.getElementById('atlasAppearanceMenu');
-        if (menu) menu.classList.remove('open');
         if (!authRequired) closeAuthModal();
       }
       var lpModal = document.getElementById('livePlayerModal');
@@ -9845,20 +9825,7 @@ const material3HTML = `<!DOCTYPE html>
       var metaTheme = document.querySelector('meta[name="theme-color"]');
       if (metaTheme) metaTheme.setAttribute('content', theme === 'light' ? '#F3F6FA' : '#0A101D');
 
-      var iconEl = document.getElementById('atlasThemeBadgeIcon');
-      if (iconEl) iconEl.innerHTML = atlasIcon(theme === 'light' ? 'sun' : 'moon', 15);
-      var langEl = document.getElementById('atlasLangBadge');
-      if (langEl) langEl.textContent = lang.toUpperCase();
-
       var ids = [
-        ['apLangTr', lang === 'tr'],
-        ['apLangEn', lang === 'en'],
-        ['apThemeDark', theme === 'dark'],
-        ['apThemeLight', theme === 'light'],
-        ['apAccentCoral', palette === 'coral'],
-        ['apAccentOcean', palette === 'ocean'],
-        ['apAccentForest', palette === 'forest'],
-        ['apAccentViolet', palette === 'violet'],
         ['settingsLangTr', lang === 'tr'],
         ['settingsLangEn', lang === 'en'],
         ['settingsThemeDark', theme === 'dark'],
@@ -9929,29 +9896,14 @@ const material3HTML = `<!DOCTYPE html>
       }
     }
 
-    function toggleAppearanceMenu(ev) {
+    function openAdminTokenSettings(ev) {
       if (ev) ev.stopPropagation();
-      var menu = document.getElementById('atlasAppearanceMenu');
-      if (menu) {
-        menu.classList.toggle('open');
-        if (menu.classList.contains('open')) loadMovieOfTheNightApiKeyStatus();
-      }
-    }
-
-    function openAppearanceForToken(ev) {
-      if (ev) ev.stopPropagation();
-      var menu = document.getElementById('atlasAppearanceMenu');
-      if (menu) menu.classList.add('open');
+      switchTab('settings');
       setTimeout(function() {
-        var inp = document.getElementById('atlasAdminTokenInput');
-        if (inp) { inp.focus(); inp.select(); }
+        var input = document.getElementById('settingsAdminTokenInput');
+        if (input) { input.focus(); input.select(); }
       }, 60);
     }
-
-    document.addEventListener('click', function() {
-      var menu = document.getElementById('atlasAppearanceMenu');
-      if (menu) menu.classList.remove('open');
-    });
 
     function setWebUIPref(key, value) {
       var next = {
@@ -9975,24 +9927,18 @@ const material3HTML = `<!DOCTYPE html>
         }
       } catch (e) {}
       applyWebUIPrefs(atlasServerUIPrefs);
-      var menu = document.getElementById('atlasAppearanceMenu');
-      if (menu) menu.classList.remove('open');
       showToast(t('Sunucu görünüm ayarları eşitlendi', 'Synced appearance with server'), 'check');
     }
 
     function updateAtlasAdminTokenUI() {
-      ['atlasAdminTokenInput', 'settingsAdminTokenInput'].forEach(function(id) {
-        var input = document.getElementById(id);
-        if (input && document.activeElement !== input && input.value !== atlasAdminToken) input.value = atlasAdminToken;
-      });
-      ['atlasAdminTokenState', 'settingsAdminTokenState'].forEach(function(id) {
-        var status = document.getElementById(id);
-        if (status) {
-          status.innerHTML = atlasAdminToken
-            ? ('<span style="display:inline-flex;align-items:center;gap:4px;color:var(--atlas-success-soft);">' + atlasIcon('check', 12) + t('Anahtar bu tarayıcıda kayıtlı', 'Token saved in this browser') + '</span>')
-            : t('İsteğe bağlı — salt-okunur modda gerekir', 'Optional — only needed in read-only mode');
-        }
-      });
+      var input = document.getElementById('settingsAdminTokenInput');
+      if (input && document.activeElement !== input && input.value !== atlasAdminToken) input.value = atlasAdminToken;
+      var status = document.getElementById('settingsAdminTokenState');
+      if (status) {
+        status.innerHTML = atlasAdminToken
+          ? ('<span style="display:inline-flex;align-items:center;gap:4px;color:var(--atlas-success-soft);">' + atlasIcon('check', 12) + t('Anahtar bu tarayıcıda kayıtlı', 'Token saved in this browser') + '</span>')
+          : t('İsteğe bağlı — salt-okunur modda gerekir', 'Optional — only needed in read-only mode');
+      }
       var badge = document.getElementById('atlasAdminBadge');
       var badgeIco = document.getElementById('atlasAdminBadgeIcon');
       var badgeTxt = document.getElementById('atlasAdminBadgeText');
@@ -10011,7 +9957,7 @@ const material3HTML = `<!DOCTYPE html>
     }
 
     function saveAtlasAdminToken(inputID) {
-      var inp = document.getElementById(inputID || 'atlasAdminTokenInput');
+      var inp = document.getElementById(inputID || 'settingsAdminTokenInput');
       atlasAdminToken = inp ? inp.value.trim() : '';
       try {
         if (atlasAdminToken) localStorage.setItem(ATLAS_ADMIN_TOKEN_KEY, atlasAdminToken);
@@ -10024,27 +9970,24 @@ const material3HTML = `<!DOCTYPE html>
     }
 
     async function loadMovieOfTheNightApiKeyStatus() {
-      var statuses = ['movieOfTheNightApiKeyState', 'settingsMovieOfTheNightApiKeyState'].map(function(id) { return document.getElementById(id); }).filter(Boolean);
-      if (!statuses.length) return;
+      var status = document.getElementById('settingsMovieOfTheNightApiKeyState');
+      if (!status) return;
+      var input = document.getElementById('settingsMovieOfTheNightApiKeyInput');
       try {
         var response = await fetch('/api/settings/movieofthenight-key', { headers: authHeaders() });
         if (!response.ok) throw new Error('status ' + response.status);
         var data = await response.json();
-        var message = data.configured
+        status.textContent = data.configured
           ? t('Anahtar sunucuda kayıtlı; güvenlik için gösterilmez.', 'Key is stored on the server and hidden for safety.')
           : t('API anahtarı henüz ayarlanmamış.', 'API key is not configured yet.');
-        statuses.forEach(function(status) { status.textContent = message; });
-        ['movieOfTheNightApiKeyInput', 'settingsMovieOfTheNightApiKeyInput'].forEach(function(id) {
-          var input = document.getElementById(id);
-          if (input) input.placeholder = data.configured ? t('Yeni anahtar girerek değiştirin', 'Enter a new key to replace') : 'API key';
-        });
+        if (input) input.placeholder = data.configured ? t('Yeni anahtar girerek değiştirin', 'Enter a new key to replace') : 'API key';
       } catch (e) {
-        statuses.forEach(function(status) { status.textContent = t('API anahtarı durumu okunamadı.', 'Could not read the API key status.'); });
+        status.textContent = t('API anahtarı durumu okunamadı.', 'Could not read the API key status.');
       }
     }
 
     async function saveMovieOfTheNightApiKey(inputID) {
-      var input = document.getElementById(inputID || 'movieOfTheNightApiKeyInput');
+      var input = document.getElementById(inputID || 'settingsMovieOfTheNightApiKeyInput');
       var apiKey = input ? input.value.trim() : '';
       if (!apiKey) {
         showToast(t('Önce API anahtarını girin.', 'Enter an API key first.'), 'warn');
@@ -10059,10 +10002,8 @@ const material3HTML = `<!DOCTYPE html>
           body: JSON.stringify({ api_key: apiKey })
         });
         if (!response.ok) throw new Error('status ' + response.status);
-        ['movieOfTheNightApiKeyInput', 'settingsMovieOfTheNightApiKeyInput'].forEach(function(id) {
-          var field = document.getElementById(id);
-          if (field) field.value = '';
-        });
+        var field = document.getElementById('settingsMovieOfTheNightApiKeyInput');
+        if (field) field.value = '';
         await loadMovieOfTheNightApiKeyStatus();
         showToast(t('API anahtarı sunucuya kaydedildi.', 'API key saved on the server.'), 'check');
       } catch (e) {
@@ -10074,10 +10015,8 @@ const material3HTML = `<!DOCTYPE html>
       try {
         var response = await fetch('/api/settings/movieofthenight-key', { method: 'DELETE', headers: authHeaders() });
         if (!response.ok) throw new Error('status ' + response.status);
-        ['movieOfTheNightApiKeyInput', 'settingsMovieOfTheNightApiKeyInput'].forEach(function(id) {
-          var field = document.getElementById(id);
-          if (field) field.value = '';
-        });
+        var field = document.getElementById('settingsMovieOfTheNightApiKeyInput');
+        if (field) field.value = '';
         await loadMovieOfTheNightApiKeyStatus();
         showToast(t('API anahtarı silindi.', 'API key cleared.'), 'check');
       } catch (e) {
