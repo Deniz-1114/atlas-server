@@ -16,13 +16,13 @@ func TestDiscoverMenuHasSeparateStreamingServiceAndMoviesPages(t *testing.T) {
 	page := rec.Body.String()
 	discoverStart := strings.Index(page, `<section id="tab-search"`)
 	libraryStart := strings.Index(page, `<section id="tab-library"`)
-	providersStart := strings.Index(page, `<section id="tab-providers"`)
+	settingsStart := strings.Index(page, `<section id="tab-settings"`)
 	youtubeStart := strings.Index(page, `<section id="tab-youtube"`)
-	if discoverStart < 0 || libraryStart <= discoverStart || providersStart < 0 || youtubeStart <= providersStart {
-		t.Fatal("could not locate the Discover and Providers sections")
+	if discoverStart < 0 || libraryStart <= discoverStart || settingsStart <= libraryStart || youtubeStart <= settingsStart {
+		t.Fatal("could not locate the Discover, Library, Settings, and YouTube sections")
 	}
 	discoverTab := page[discoverStart:libraryStart]
-	providersTab := page[providersStart:youtubeStart]
+	settingsTab := page[settingsStart:youtubeStart]
 	for _, want := range []string{
 		`id="discoverHomeView"`,
 		`openStreamingServicesPage()`,
@@ -43,12 +43,12 @@ func TestDiscoverMenuHasSeparateStreamingServiceAndMoviesPages(t *testing.T) {
 			t.Errorf("Discover menu is missing expected page/navigation element %q", want)
 		}
 	}
-	if strings.Contains(providersTab, `id="streamingServicesPage"`) {
-		t.Error("streaming-service browser should live in Discover, not the Providers tab")
+	if strings.Contains(discoverTab, `id="providerSearchInput"`) || strings.Contains(discoverTab, `id="providerCatChips"`) {
+		t.Error("provider-engine filters should live in Settings, not Discover")
 	}
 	for _, want := range []string{`id="providerSearchInput"`, `id="providerCatChips"`, `function setProviderCat(cat)`} {
-		if !strings.Contains(page, want) {
-			t.Errorf("provider-engine filters were removed: missing %q", want)
+		if !strings.Contains(settingsTab, want) {
+			t.Errorf("Settings is missing provider-engine filter %q", want)
 		}
 	}
 	for _, want := range []string{`/api/movieofthenight/services?country=tr`, `/api/movieofthenight/movies?country=tr&catalog=`, `&cursor=`, `renderMovieOfTheNightCard`, `id="movieOfTheNightApiKeyInput"`, `/api/settings/movieofthenight-key`, `saveMovieOfTheNightApiKey()`} {
