@@ -14,7 +14,7 @@ import (
 )
 
 const (
-	AppVersion        = "0.1.29"
+	AppVersion        = "0.1.30"
 	DefaultHost       = "0.0.0.0"
 	DefaultPort       = 8085
 	DefaultUserAgent  = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
