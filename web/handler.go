@@ -4498,6 +4498,70 @@ const material3HTML = `<!DOCTYPE html>
       .m3-bottom-item:focus-visible { outline: 2px solid var(--md-sys-color-primary); outline-offset: -2px; }
     }
 
+    /* Phone layout: denser browsing, easier taps, and less work for mobile GPUs. */
+    @media (max-width: 839px) {
+      .m3-media-grid { grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 12px; }
+      .m3-poster-box { height: auto; aspect-ratio: .71; }
+      .m3-card-body { padding: 12px; gap: 8px; }
+      .m3-card-title { font-size: 13.5px; }
+    }
+    @media (max-width: 600px) {
+      body { background-attachment: scroll; }
+      .m3-top-app-bar { padding: 8px 12px; gap: 7px 8px; }
+      .m3-content-area { padding: 14px 12px calc(100px + env(safe-area-inset-bottom, 0px)); }
+      .m3-search-anchor { margin: 8px auto 20px; }
+      .m3-search-bar { height: 48px; padding: 0 12px; gap: 9px; }
+      .atlas-context-search-dock .m3-search-bar { height: 46px !important; }
+      .m3-search-input { min-width: 0; font-size: 16px; }
+      .m3-section-header { align-items: flex-start; flex-wrap: wrap; gap: 8px; margin-top: 20px; margin-bottom: 14px; }
+      .m3-section-title { font-size: 19px; line-height: 1.25; }
+      .m3-chips-row { justify-content: flex-start; gap: 7px; }
+      #tab-search .m3-search-anchor > .m3-chips-row {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        overflow-y: hidden;
+        margin-right: -12px;
+        margin-left: -12px;
+        padding: 2px 12px 7px;
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+      }
+      #tab-search .m3-search-anchor > .m3-chips-row::-webkit-scrollbar { display: none; }
+      .m3-filter-chip { flex: 0 0 auto; min-height: 40px; }
+      #liveGroupChips .m3-filter-chip,
+      #mrRadioGenreChips .m3-filter-chip { height: 36px; min-height: 36px; padding: 0 11px; }
+      .atlas-overview-grid { gap: 8px; margin-bottom: 18px; }
+      .atlas-stat-card { min-height: 62px; padding: 10px 11px; gap: 9px; border-radius: 14px; }
+      .atlas-stat-icon { width: 34px; height: 34px; border-radius: 10px; }
+      .atlas-stat-val { font-size: 18px; }
+      .atlas-stat-lbl { font-size: 10.5px; }
+      .atlas-streaming-cta { margin: 14px 0 20px; }
+      .m3-icon-btn, .m3-search-clear { min-width: 40px; min-height: 40px; }
+      .m3-dialog {
+        max-height: calc(100vh - 8px);
+        max-height: calc(100dvh - env(safe-area-inset-top, 0px) - 8px);
+        overscroll-behavior: contain;
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+      }
+      .m3-dialog-header { padding: 20px 16px 12px; }
+      .m3-top-app-bar, .m3-bottom-nav, .atlas-mini-player {
+        -webkit-backdrop-filter: blur(12px) saturate(1.12);
+        backdrop-filter: blur(12px) saturate(1.12);
+      }
+    }
+    @media (max-width: 380px) {
+      .m3-content-area { padding-right: 10px; padding-left: 10px; }
+      .m3-media-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+      .m3-bottom-nav { left: 8px; right: 8px; gap: 0; padding-right: 4px; padding-left: 4px; }
+      .m3-bottom-item { min-width: 0; flex: 1 1 0; gap: 2px; padding-right: 0; padding-left: 0; }
+      .m3-bottom-indicator { width: 40px; height: 28px; }
+      .m3-bottom-label { font-size: 9px; }
+    }
+    @media (hover: none) {
+      .m3-media-card:hover, .m3-live-card:hover, .m3-provider-card:hover { transform: none; }
+      .m3-media-card:hover .m3-poster-img { transform: none; }
+    }
+
   </style>
   <script>
     (function() {
@@ -4571,7 +4635,7 @@ const material3HTML = `<!DOCTYPE html>
         <div class="m3-top-brand">
           <button class="atlas-top-logo-button" type="button" onclick="switchTab('search')" aria-label="Atlas home" title="Atlas home"><img src="/logo.png?v=atlas" class="m3-mobile-logo" alt=""></button>
           <span class="m3-top-title">Atlas</span>
-          <button class="atlas-ver-pill" id="atlasVersionBadge" type="button" style="display:none;" onclick="openVersionInfo()" aria-haspopup="dialog" aria-controls="atlasVersionModal" title="About this build">v0.1.28</button>
+          <button class="atlas-ver-pill" id="atlasVersionBadge" type="button" style="display:none;" onclick="openVersionInfo()" aria-haspopup="dialog" aria-controls="atlasVersionModal" title="About this build">v0.1.29</button>
           <span class="atlas-sec-pill ok atlas-hide-xs" id="atlasTlsBadge" style="display:none; cursor:default;" title="HTTPS / TLS Active">
             <svg class="atlas-ico atlas-ico-xs" viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>
             <span>HTTPS</span>
