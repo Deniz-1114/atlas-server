@@ -23,7 +23,7 @@ func TestUIRestoresPersistentSessionState(t *testing.T) {
 	for _, want := range []string{
 		"atlas_ui_session_v1",
 		"function restoreAtlasUIState()",
-		"function saveAtlasUIState()",
+		"function saveAtlasUIState(skipScroll)",
 		"state.scroll[currentTab]",
 		"window.addEventListener('pagehide', saveAtlasUIState)",
 		"'searchInput', 'librarySearchInput', 'liveSearchInput', 'providerSearchInput'",

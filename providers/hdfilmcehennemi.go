@@ -324,8 +324,9 @@ func (p *HDFilmCehennemiProvider) GetDetails(ctx context.Context, mediaID string
 		seenEp := make(map[string]bool)
 		reSEBefore := regexp.MustCompile(`(\d+)-sezon-(\d+)-bolum`)
 		reSEAfter := regexp.MustCompile(`sezon-(\d+)[^/]*bolum-(\d+)`)
+		reSESeasonDirectory := regexp.MustCompile(`sezon-(\d+)(?:/[^/?#]*)*/[^/?#]*bolum-(\d+)`)
 		for _, m := range epMatches {
-			epURL := ResolveRelativeURL(m[1], p.baseURL())
+			epURL := ResolveRelativeURL(m[1], u)
 			if seenEp[epURL] {
 				continue
 			}
@@ -334,6 +335,9 @@ func (p *HDFilmCehennemiProvider) GetDetails(ctx context.Context, mediaID string
 				fmt.Sscanf(se[1], "%d", &sNum)
 				fmt.Sscanf(se[2], "%d", &eNum)
 			} else if se := reSEAfter.FindStringSubmatch(epURL); len(se) > 2 {
+				fmt.Sscanf(se[1], "%d", &sNum)
+				fmt.Sscanf(se[2], "%d", &eNum)
+			} else if se := reSESeasonDirectory.FindStringSubmatch(epURL); len(se) > 2 {
 				fmt.Sscanf(se[1], "%d", &sNum)
 				fmt.Sscanf(se[2], "%d", &eNum)
 			}
