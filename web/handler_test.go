@@ -563,12 +563,12 @@ func TestTier4MediaRadioAndHTTPSBaseURL(t *testing.T) {
 		t.Fatalf("expected custom station in /radio.m3u:\n%s", wRM3U.Body.String())
 	}
 
-	// Status reports v1.2.1 and Tier 4 counters
+	// Status reports the current app version and Tier 4 counters
 	reqSt := httptest.NewRequest(http.MethodGet, "/api/status", nil)
 	wSt := httptest.NewRecorder()
 	mux.ServeHTTP(wSt, reqSt)
 	body := wSt.Body.String()
-	if !strings.Contains(body, `"version":"1.2.1"`) || !strings.Contains(body, `"tls_enabled":true`) || !strings.Contains(body, `"local_media_count":1`) {
+	if !strings.Contains(body, `"version":"0.1.27"`) || !strings.Contains(body, `"tls_enabled":true`) || !strings.Contains(body, `"local_media_count":1`) {
 		t.Fatalf("unexpected /api/status body: %s", body)
 	}
 }

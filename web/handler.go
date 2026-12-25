@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/url"
 	"path/filepath"
+	"runtime/debug"
 	"strconv"
 	"strings"
 	"sync"
@@ -673,6 +674,9 @@ func (h *Handler) handleStatus(w http.ResponseWriter, r *http.Request) {
 		"multi_user":           h.cfg.MultiUser,
 		"ui_prefs":             GetDefaultUIPrefs(),
 	}
+	for key, value := range currentBuildMetadata() {
+		resp[key] = value
+	}
 	if curUser != nil {
 		resp["user"] = map[string]any{
 			"id":       curUser.ID,
@@ -680,6 +684,26 @@ func (h *Handler) handleStatus(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	_ = json.NewEncoder(w).Encode(resp)
+}
+
+func currentBuildMetadata() map[string]any {
+	metadata := map[string]any{}
+	info, ok := debug.ReadBuildInfo()
+	if !ok {
+		return metadata
+	}
+	metadata["go_version"] = info.GoVersion
+	for _, setting := range info.Settings {
+		switch setting.Key {
+		case "vcs.revision":
+			metadata["build_revision"] = setting.Value
+		case "vcs.time":
+			metadata["build_time"] = setting.Value
+		case "vcs.modified":
+			metadata["build_modified"] = setting.Value == "true"
+		}
+	}
+	return metadata
 }
 
 func (h *Handler) clientBaseURL(r *http.Request) string {
@@ -1824,13 +1848,28 @@ const material3HTML = `<!DOCTYPE html>
       gap: 12px;
     }
 
+    .atlas-top-logo-button {
+      display: inline-flex;
+      flex: 0 0 auto;
+      align-items: center;
+      justify-content: center;
+      width: 36px;
+      height: 36px;
+      padding: 0;
+      border: 0;
+      border-radius: 12px;
+      background: transparent;
+      cursor: pointer;
+    }
+    .atlas-top-logo-button:focus-visible { outline: 2px solid var(--md-sys-color-primary); outline-offset: 2px; }
     .m3-mobile-logo {
-      display: none;
-      width: 34px;
-      height: 34px;
-      border-radius: 50%;
+      display: block;
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
       object-fit: cover;
       border: 1px solid rgba(245, 152, 121, 0.32);
+      box-shadow: 0 3px 10px rgba(0, 0, 0, .2);
     }
 
     .m3-top-title {
@@ -2082,6 +2121,40 @@ const material3HTML = `<!DOCTYPE html>
 
     .m3-filter-chip.active .m3-chip-check {
       display: inline-block;
+    }
+
+    /* Compact, horizontally scrollable category bars for live TV and radio. */
+    #liveGroupChips,
+    #mrRadioGenreChips {
+      justify-content: flex-start;
+      flex-wrap: nowrap;
+      gap: 6px;
+      max-width: 100%;
+      overflow-x: auto;
+      overflow-y: hidden;
+      padding: 2px 0 6px;
+      scrollbar-width: thin;
+      scrollbar-color: var(--md-sys-color-outline-variant) transparent;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    #liveGroupChips .m3-filter-chip,
+    #mrRadioGenreChips .m3-filter-chip {
+      flex: 0 0 auto;
+      height: 28px;
+      min-height: 28px;
+      gap: 5px;
+      padding: 0 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      line-height: 1;
+      white-space: nowrap;
+      box-shadow: none;
+    }
+
+    #liveGroupChips .m3-chip-check,
+    #mrRadioGenreChips .m3-chip-check {
+      display: none !important;
     }
 
     /* Section Headers */
@@ -3246,7 +3319,16 @@ const material3HTML = `<!DOCTYPE html>
       color: var(--md-sys-color-on-surface-variant);
       background: var(--md-sys-color-surface-container-high);
       border: 1px solid var(--md-sys-color-outline-variant);
+      font-family: inherit;
+      cursor: pointer;
+      transition: color 150ms, border-color 150ms, background 150ms;
     }
+    .atlas-ver-pill:hover {
+      color: var(--md-sys-color-primary);
+      border-color: var(--md-sys-color-primary);
+      background: var(--md-sys-color-primary-container);
+    }
+    .atlas-ver-pill:focus-visible { outline: 2px solid var(--md-sys-color-primary); outline-offset: 2px; }
     .atlas-sec-pill {
       display: inline-flex;
       align-items: center;
@@ -4197,8 +4279,10 @@ const material3HTML = `<!DOCTYPE html>
     .atlas-cast-card span { padding-top:3px; padding-bottom:9px; color:var(--md-sys-color-on-surface-variant); font-size:11px; }
     .atlas-title-actions { display:flex; flex-wrap:wrap; gap:10px; }
     .atlas-episode-list { display:grid; gap:8px; margin-top:12px; }
-    .atlas-episode-row { display:flex; align-items:center; gap:12px; padding:12px 14px; border:1px solid var(--md-sys-color-outline-variant); border-radius:12px; background:var(--md-sys-color-surface-container); }
+    .atlas-episode-row { display:flex; align-items:center; gap:12px; min-width:0; padding:12px 14px; border:1px solid var(--md-sys-color-outline-variant); border-radius:12px; background:var(--md-sys-color-surface-container); }
+    .atlas-episode-still { display:block; width:144px; aspect-ratio:16/9; flex:0 0 144px; object-fit:cover; border-radius:9px; background:var(--md-sys-color-surface-container-highest); }
     .atlas-episode-row strong { flex:1; min-width:0; }
+    @media(max-width:600px) { .atlas-episode-row { gap:9px; padding:9px; } .atlas-episode-still { width:104px; flex-basis:104px; } }
     .atlas-settings-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
     .atlas-settings-card { padding:20px; border:1px solid var(--md-sys-color-outline-variant); border-radius:18px; background:var(--md-sys-color-surface-container); }
     .atlas-settings-card h3 { margin:0 0 8px; font-size:17px; }
@@ -4231,6 +4315,158 @@ const material3HTML = `<!DOCTYPE html>
     .atlas-catalog-player-status { min-height:34px; padding:8px 18px; color:#c9cdd4; text-align:center; font-size:12px; }
     .atlas-catalog-player-status.error { color:#ffb4ab; }
     @media(max-width:650px) { .atlas-video-controls { gap:5px; min-height:48px; padding:7px 8px; } .atlas-video-time { font-size:10px; } .atlas-video-volume { width:48px; flex-basis:48px; } .atlas-video-settings { width:58px; } .atlas-catalog-player-header { min-height:58px; padding:8px 12px; } .atlas-catalog-player-video-wrap .atlas-custom-video-stage { width:100%; max-height:calc(100vh - 112px); } }
+    .m3-search-anchor[data-atlas-search-docked="true"] { display: none !important; }
+    .atlas-context-search-dock {
+      display: none;
+      flex: 1 1 280px;
+      min-width: 180px;
+      max-width: 520px;
+      margin: 0 auto;
+    }
+    .atlas-context-search-dock.active { display: block; }
+    .atlas-context-search-dock > * { width: 100%; max-width: none; margin: 0 !important; }
+    .atlas-context-search-dock .m3-search-bar {
+      width: 100%;
+      min-width: 0 !important;
+      height: 40px !important;
+      margin: 0 !important;
+      border-radius: 14px;
+    }
+    .atlas-context-search-dock .m3-search-input { min-width: 0; }
+    @media (max-width: 839px) {
+      .m3-top-app-bar {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas: "brand actions" "search search";
+        height: auto;
+        min-height: 64px;
+        padding: 8px 14px;
+        gap: 8px 10px;
+      }
+      .m3-top-brand { grid-area: brand; min-width: 0; gap: 7px; }
+      .m3-top-actions { grid-area: actions; min-width: 0; }
+      .atlas-context-search-dock {
+        grid-area: search;
+        width: 100%;
+        max-width: none;
+        min-width: 0;
+        margin: 0;
+      }
+    }
+
+    /* Give poster cards more breathing room while keeping their portrait proportions. */
+    @media (min-width: 840px) {
+      .m3-media-grid { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+      .m3-poster-box { height: auto; aspect-ratio: .71; }
+      html.atlas-compact-cards .m3-media-grid { grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); }
+    }
+    @media (max-width: 839px) {
+      .m3-media-grid { grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); }
+      .m3-poster-box { height: auto; aspect-ratio: .71; }
+      html.atlas-compact-cards .m3-media-grid { grid-template-columns: repeat(auto-fill, minmax(155px, 1fr)); }
+    }
+
+    /* Refined navigation surfaces: a floating desktop rail and a compact mobile dock. */
+    @media (min-width: 840px) {
+      .m3-nav-rail {
+        top: 14px;
+        left: 14px;
+        bottom: 14px;
+        width: 76px;
+        height: auto;
+        padding: 16px 8px;
+        gap: 14px;
+        border: 1px solid var(--md-sys-color-outline-variant);
+        border-radius: 26px;
+        background: color-mix(in srgb, var(--md-sys-color-surface-container-low) 88%, transparent);
+        box-shadow: 0 18px 48px rgba(0, 0, 0, .22);
+        backdrop-filter: blur(22px) saturate(1.25);
+        -webkit-backdrop-filter: blur(22px) saturate(1.25);
+      }
+      .m3-main-shell { margin-left: 104px; }
+      .m3-rail-brand {
+        width: 48px;
+        height: 48px;
+        flex: 0 0 48px;
+        margin-bottom: 2px;
+        border-radius: 17px;
+        background: var(--md-sys-color-surface-container-high);
+        border-color: color-mix(in srgb, var(--md-sys-color-primary) 38%, transparent);
+        box-shadow: 0 5px 18px rgba(0, 0, 0, .2);
+      }
+      .m3-brand-logo { width: 40px; height: 40px; border-radius: 13px; }
+      .m3-rail-nav { gap: 8px; }
+      .m3-rail-item {
+        min-height: 58px;
+        justify-content: center;
+        gap: 4px;
+        border-radius: 16px;
+      }
+      .m3-rail-indicator {
+        width: 52px;
+        height: 34px;
+        border-radius: 13px;
+      }
+      .m3-rail-item:hover .m3-rail-indicator {
+        background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent);
+      }
+      .m3-rail-item.active .m3-rail-indicator {
+        background: color-mix(in srgb, var(--md-sys-color-primary) 20%, var(--md-sys-color-surface-container-high));
+        color: var(--md-sys-color-primary);
+        box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--md-sys-color-primary) 20%, transparent);
+      }
+      .m3-rail-label { font-size: 10px; letter-spacing: .05px; }
+      .m3-rail-item:focus-visible,
+      .m3-rail-brand:focus-visible { outline: 2px solid var(--md-sys-color-primary); outline-offset: 2px; }
+    }
+
+    @media (max-width: 839px) {
+      .m3-bottom-nav {
+        left: 12px;
+        right: 12px;
+        bottom: calc(9px + env(safe-area-inset-bottom, 0px));
+        width: auto;
+        height: 68px;
+        padding: 5px 6px;
+        border: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 82%, transparent);
+        border-radius: 24px;
+        background: color-mix(in srgb, var(--md-sys-color-surface-container) 86%, transparent);
+        box-shadow: 0 12px 36px rgba(0, 0, 0, .28), inset 0 1px 0 rgba(255, 255, 255, .06);
+        backdrop-filter: blur(22px) saturate(1.3);
+        -webkit-backdrop-filter: blur(22px) saturate(1.3);
+        justify-content: space-between;
+        gap: 2px;
+        scrollbar-width: none;
+      }
+      .m3-bottom-nav::-webkit-scrollbar { display: none; }
+      .m3-bottom-item {
+        min-width: 48px;
+        flex: 1 0 48px;
+        gap: 3px;
+        padding: 4px 2px;
+        border-radius: 17px;
+      }
+      .m3-bottom-indicator {
+        width: 44px;
+        height: 30px;
+        border-radius: 12px;
+      }
+      .m3-bottom-item.active .m3-bottom-indicator {
+        background: color-mix(in srgb, var(--md-sys-color-primary) 21%, var(--md-sys-color-surface-container-high));
+        color: var(--md-sys-color-primary);
+        box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--md-sys-color-primary) 19%, transparent);
+      }
+      .m3-bottom-label {
+        max-width: 64px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 9.5px;
+        line-height: 1.1;
+      }
+      .m3-bottom-item:focus-visible { outline: 2px solid var(--md-sys-color-primary); outline-offset: -2px; }
+    }
+
   </style>
   <script>
     (function() {
@@ -4251,9 +4487,6 @@ const material3HTML = `<!DOCTYPE html>
   <div class="m3-app-root">
     <!-- Desktop Navigation Rail (>= 840px) -->
     <aside class="m3-nav-rail">
-      <div class="m3-rail-brand" title="Atlas Server" onclick="switchTab('search')" style="cursor:pointer;">
-        <img src="/logo.png?v=atlas" class="m3-brand-logo" alt="Atlas Logo">
-      </div>
       <nav class="m3-rail-nav" aria-label="Main navigation">
         <button class="m3-rail-item active" onclick="switchTab('search')" id="railTabSearch" title="Keşfet & Ara (Ctrl+K)">
           <div class="m3-rail-indicator m3-ripple-container">
@@ -4289,12 +4522,6 @@ const material3HTML = `<!DOCTYPE html>
           <span class="m3-rail-label" data-tr="Medya" data-en="Media">Medya</span>
         </button>
 
-        <button class="m3-rail-item" onclick="switchTab('providers')" id="railTabProviders" title="Sağlayıcılar">
-          <div class="m3-rail-indicator m3-ripple-container">
-            <svg class="m3-icon" viewBox="0 0 24 24"><path d="M20.5 11H19V7c0-1.1-.9-2-2-2h-4V3.5C13 2.12 11.88 1 10.5 1S8 2.12 8 3.5V5H4c-1.1 0-1.99.9-1.99 2v3.8H3.5c1.49 0 2.7 1.21 2.7 2.7s-1.21 2.7-2.7 2.7H2V20c0 1.1.9 2 2 2h3.8v-1.5c0-1.49 1.21-2.7 2.7-2.7 1.49 0 2.7 1.21 2.7 2.7V22H17c1.1 0 2-.9 2-2v-4h1.5c1.38 0 2.5-1.12 2.5-2.5s-1.12-2.5-2.5-2.5z"/></svg>
-          </div>
-          <span class="m3-rail-label" data-tr="Sağlayıcılar" data-en="Providers">Sağlayıcılar</span>
-        </button>
         <button class="m3-rail-item" onclick="switchTab('settings')" id="railTabSettings" title="Settings">
           <div class="m3-rail-indicator m3-ripple-container"><svg class="m3-icon" viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94s-.02-.64-.07-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.2 7.2 0 0 0-1.62-.94l-.36-2.54A.49.49 0 0 0 13.9 2h-3.8a.49.49 0 0 0-.49.42L9.25 4.96c-.59.24-1.13.56-1.62.94l-2.39-.96a.5.5 0 0 0-.6.22L2.72 8.48a.5.5 0 0 0 .12.64l2.03 1.58a6.4 6.4 0 0 0 0 1.88l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.12.22.38.3.6.22l2.39-.96c.49.38 1.03.7 1.62.94l.36 2.54c.04.24.25.42.49.42h3.8c.24 0 .45-.18.49-.42l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.48 0 .6-.22l1.92-3.32a.5.5 0 0 0-.12-.64zM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg></div>
           <span class="m3-rail-label" data-tr="Ayarlar" data-en="Settings">Ayarlar</span>
@@ -4302,9 +4529,6 @@ const material3HTML = `<!DOCTYPE html>
       </nav>
 
       <div class="m3-rail-footer">
-        <button class="m3-icon-btn m3-ripple-container" onclick="openConnectModal()" title="VLC, TV ve Ağ Bağlantı Rehberi">
-          <svg class="m3-icon" viewBox="0 0 24 24"><path d="M4 6h18V4H4c-1.1 0-2 .9-2 2v11H0v3h14v-3H4V6zm19 2h-6c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h6c.55 0 1-.45 1-1V9c0-.55-.45-1-1-1zm-1 9h-4v-7h4v7z"/></svg>
-        </button>
         <div id="railUserHeaderBox"></div>
       </div>
     </aside>
@@ -4314,18 +4538,16 @@ const material3HTML = `<!DOCTYPE html>
       <!-- Top App Bar -->
       <header class="m3-top-app-bar">
         <div class="m3-top-brand">
-          <img src="/logo.png?v=atlas" class="m3-mobile-logo" alt="Atlas">
+          <button class="atlas-top-logo-button" type="button" onclick="switchTab('search')" aria-label="Atlas home" title="Atlas home"><img src="/logo.png?v=atlas" class="m3-mobile-logo" alt=""></button>
           <span class="m3-top-title">Atlas</span>
-          <span class="atlas-ver-pill" id="atlasVersionBadge" style="display:none;">v1.2.1</span>
-          <div class="m3-status-chip">
-            <span class="m3-status-dot"></span>
-            <span data-tr="Çevrimiçi" data-en="Online">Çevrimiçi</span>
-          </div>
+          <button class="atlas-ver-pill" id="atlasVersionBadge" type="button" style="display:none;" onclick="openVersionInfo()" aria-haspopup="dialog" aria-controls="atlasVersionModal" title="About this build">v0.1.27</button>
           <span class="atlas-sec-pill ok atlas-hide-xs" id="atlasTlsBadge" style="display:none; cursor:default;" title="HTTPS / TLS Active">
             <svg class="atlas-ico atlas-ico-xs" viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>
             <span>HTTPS</span>
           </span>
         </div>
+
+        <div class="atlas-context-search-dock" id="atlasContextSearchDock" role="search" aria-label="Page search"></div>
 
         <div class="m3-top-actions">
           <button class="atlas-sec-pill atlas-hide-xs" id="atlasAdminBadge" style="display:none;" onclick="openAppearanceForToken(event)" title="Admin API Token">
@@ -4440,7 +4662,7 @@ const material3HTML = `<!DOCTYPE html>
                 <div class="atlas-stat-lbl" data-tr="Kütüphane" data-en="Library">Kütüphane</div>
               </div>
             </button>
-            <button class="atlas-stat-card m3-ripple-container" onclick="switchTab('providers')">
+            <button class="atlas-stat-card m3-ripple-container" onclick="switchTab('settings')">
               <div class="atlas-stat-icon prov">
                 <svg class="atlas-ico atlas-ico-md" viewBox="0 0 24 24"><path d="M20.5 11H19V7c0-1.1-.9-2-2-2h-4V3.5C13 2.12 11.88 1 10.5 1S8 2.12 8 3.5V5H4c-1.1 0-1.99.9-1.99 2v3.8H3.5c1.49 0 2.7 1.21 2.7 2.7s-1.21 2.7-2.7 2.7H2V20c0 1.1.9 2 2 2h3.8v-1.5c0-1.49 1.21-2.7 2.7-2.7 1.49 0 2.7 1.21 2.7 2.7V22H17c1.1 0 2-.9 2-2v-4h1.5c1.38 0 2.5-1.12 2.5-2.5s-1.12-2.5-2.5-2.5z"/></svg>
               </div>
@@ -4494,9 +4716,9 @@ const material3HTML = `<!DOCTYPE html>
             <button type="button" class="m3-pill-btn primary m3-ripple-container" onclick="openStreamingServicesPage()"><span data-tr="Servisleri Keşfet" data-en="Browse Services">Servisleri Keşfet</span></button>
           </div>
 
-          <div id="watchProgressSection" class="atlas-history-strip" hidden><div class="m3-section-header"><h2 class="m3-section-title" data-tr="İzlemeye Devam Et" data-en="Continue Watching">İzlemeye Devam Et</h2><button type="button" class="m3-pill-btn" onclick="switchTab('settings')" data-tr="Geçmiş" data-en="History">Geçmiş</button></div><div id="watchProgressGrid" class="atlas-history-grid"></div></div>
           <!-- Discover Featured Hero (visible when search input is empty) -->
           <div id="discoverHeroContainer"></div>
+          <div id="watchProgressSection" class="atlas-history-strip" hidden><div class="m3-section-header"><h2 class="m3-section-title" data-tr="İzlemeye Devam Et" data-en="Continue Watching">İzlemeye Devam Et</h2><button type="button" class="m3-pill-btn" onclick="switchTab('settings')" data-tr="Geçmiş" data-en="History">Geçmiş</button></div><div id="watchProgressGrid" class="atlas-history-grid"></div></div>
 
           <div class="m3-section-header">
             <h2 class="m3-section-title" id="searchHeader" data-tr="Öne Çıkanlar" data-en="Trending Now">Öne Çıkanlar</h2>
@@ -4548,6 +4770,12 @@ const material3HTML = `<!DOCTYPE html>
                   <h2 class="m3-section-title" id="streamingSelectedName"></h2>
                   <div class="m3-section-subtitle" id="streamingSelectedSubtitle" data-tr="TMDB'nin bu servisle eşleştirdiği filmler" data-en="Movies TMDB associates with this service">TMDB'nin bu servisle eşleştirdiği filmler</div>
                 </div>
+              </div>
+            </div>
+            <div class="m3-search-anchor" style="margin:0 0 16px;">
+              <div class="m3-search-bar">
+                <svg class="m3-icon" style="color:var(--md-sys-color-on-surface-variant);" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+                <input type="search" id="streamingMoviesSearch" class="m3-search-input" placeholder="Bu serviste ara..." data-placeholder-tr="Bu serviste ara..." data-placeholder-en="Search this service..." oninput="renderStreamingProviderMovies()">
               </div>
             </div>
             <div id="streamingMovieResults" class="m3-media-grid"></div>
@@ -4610,6 +4838,12 @@ const material3HTML = `<!DOCTYPE html>
             </div>
           </div>
 
+          <div class="m3-search-anchor atlas-library-search" style="margin:0 0 16px;">
+            <div class="m3-search-bar">
+              <svg class="m3-icon" style="color:var(--md-sys-color-on-surface-variant);" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 14 9.5 14 14 11.99 14 9.5 11.99 5 9.5 5z"/></svg>
+              <input type="search" id="librarySearchInput" class="m3-search-input" placeholder="Kütüphanede ara..." data-placeholder-tr="Kütüphanede ara..." data-placeholder-en="Search your library..." oninput="renderLibrary()">
+            </div>
+          </div>
           <div id="libraryGrid" class="m3-media-grid"></div>
         </section>
 
@@ -4874,31 +5108,39 @@ const material3HTML = `<!DOCTYPE html>
           </div>
         </section>
 
-        <!-- TAB 5: PROVIDERS -->
-        <section id="tab-providers" class="m3-tab-pane">
-          <div class="m3-section-header">
-            <h2 class="m3-section-title" id="providersHeading" data-tr="Kayıtlı Sağlayıcı Motorları" data-en="Registered Provider Engines">Kayıtlı Sağlayıcı Motorları</h2>
-            <span class="m3-section-subtitle" data-tr="Atlas Akıllı Çözücü Aktif" data-en="Atlas Smart Resolver Active">Atlas Akıllı Çözücü Aktif</span>
-          </div>
-          <div class="m3-search-anchor" style="margin-top:0;margin-bottom:18px;">
-            <div class="m3-search-bar">
-              <svg class="m3-icon" style="color:var(--md-sys-color-on-surface-variant);" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
-              <input type="text" id="providerSearchInput" class="m3-search-input" placeholder="Sağlayıcı veya alan adı ara..." oninput="renderProvidersGrid()">
-            </div>
-            <div class="m3-chips-row" id="providerCatChips"></div>
-          </div>
-          <div id="providersGrid" class="m3-providers-grid"></div>
-        </section>
-
         <!-- SETTINGS -->
         <section id="tab-settings" class="m3-tab-pane">
-          <div class="m3-section-header"><div><h2 class="m3-section-title" data-tr="Ayarlar" data-en="Settings">Ayarlar</h2><div class="m3-section-subtitle" data-tr="Hesap, görünüm ve oynatma tercihlerinizi yönetin." data-en="Manage your account, appearance, and playback preferences.">Hesap, görünüm ve oynatma tercihlerinizi yönetin.</div></div></div>
+          <div class="m3-section-header"><div><h2 class="m3-section-title" data-tr="Ayarlar" data-en="Settings">Ayarlar</h2><div class="m3-section-subtitle" data-tr="Hesap, görünüm, sağlayıcılar, akış ve yönetim ayarlarınızı yönetin." data-en="Manage your account, appearance, providers, streams, and admin settings.">Hesap, görünüm, sağlayıcılar, akış ve yönetim ayarlarınızı yönetin.</div></div></div>
           <div class="atlas-settings-grid">
-            <section class="atlas-settings-card"><h3 data-tr="Hesap ve güvenlik" data-en="Account & security">Hesap ve güvenlik</h3><p id="settingsAccountSummary">—</p><div id="settingsAccountActions" style="display:flex;gap:8px;flex-wrap:wrap;"></div><div class="atlas-setting-row"><span data-tr="Yönetici anahtarı ve sağlayıcı API anahtarları" data-en="Admin and provider API keys">Yönetici anahtarı ve sağlayıcı API anahtarları</span><button class="m3-pill-btn" type="button" onclick="settingsOpenCredentials(event)" data-tr="Yönet" data-en="Manage">Yönet</button></div></section>
-            <section class="atlas-settings-card"><h3 data-tr="Görünüm" data-en="Appearance">Görünüm</h3><p data-tr="Tema, vurgu rengi ve dil tercihleri." data-en="Theme, accent color, and language.">Tema, vurgu rengi ve dil tercihleri.</p><div class="atlas-setting-row"><span data-tr="Tema" data-en="Theme">Tema</span><div class="atlas-ap-row"><button class="atlas-ap-chip" onclick="setWebUIPref('theme','dark')" data-tr="Koyu" data-en="Dark">Koyu</button><button class="atlas-ap-chip" onclick="setWebUIPref('theme','light')" data-tr="Açık" data-en="Light">Açık</button></div></div><div class="atlas-setting-row"><span data-tr="Vurgu" data-en="Accent">Vurgu</span><div class="atlas-ap-row"><button class="atlas-swatch-btn" style="background:#F59879" title="Coral" onclick="setWebUIPref('palette','coral')"></button><button class="atlas-swatch-btn" style="background:#73B7FF" title="Ocean" onclick="setWebUIPref('palette','ocean')"></button><button class="atlas-swatch-btn" style="background:#72D6A0" title="Forest" onclick="setWebUIPref('palette','forest')"></button><button class="atlas-swatch-btn" style="background:#C2A0FF" title="Violet" onclick="setWebUIPref('palette','violet')"></button></div></div><div class="atlas-setting-row"><span data-tr="Dil" data-en="Language">Dil</span><div class="atlas-ap-row"><button class="atlas-ap-chip" onclick="setWebUIPref('lang','tr')">Türkçe</button><button class="atlas-ap-chip" onclick="setWebUIPref('lang','en')">English</button></div></div></section>
+            <section class="atlas-settings-card"><h3 data-tr="Hesap ve güvenlik" data-en="Account & security">Hesap ve güvenlik</h3><p id="settingsAccountSummary">—</p><div id="settingsAccountActions" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;"></div><div class="atlas-setting-row" style="display:block;"><div style="font-size:13px;font-weight:600;margin-bottom:8px;" data-tr="Yönetici API anahtarı" data-en="Admin API token">Yönetici API anahtarı</div><div style="display:flex;gap:8px;flex-wrap:wrap;"><input type="password" id="settingsAdminTokenInput" placeholder="X-Atlas-Token" autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();saveAtlasAdminToken('settingsAdminTokenInput');}" style="flex:1;min-width:180px;padding:9px 11px;border-radius:9px;border:1px solid var(--md-sys-color-outline-variant);background:var(--md-sys-color-surface-container-high);color:var(--md-sys-color-on-surface);font:12px ui-monospace,SFMono-Regular,Menlo,monospace;"><button class="m3-pill-btn" type="button" onclick="saveAtlasAdminToken('settingsAdminTokenInput')" data-tr="Kaydet" data-en="Save">Kaydet</button></div><div id="settingsAdminTokenState" style="margin-top:5px;font-size:11px;color:var(--md-sys-color-on-surface-variant);"></div></div><div class="atlas-setting-row" style="display:block;"><div style="font-size:13px;font-weight:600;margin-bottom:8px;" data-tr="Movie of the Night API anahtarı" data-en="Movie of the Night API key">Movie of the Night API anahtarı</div><div style="display:flex;gap:8px;flex-wrap:wrap;"><input type="password" id="settingsMovieOfTheNightApiKeyInput" placeholder="API key" autocomplete="new-password" onkeydown="if(event.key==='Enter'){event.preventDefault();saveMovieOfTheNightApiKey('settingsMovieOfTheNightApiKeyInput');}" style="flex:1;min-width:180px;padding:9px 11px;border-radius:9px;border:1px solid var(--md-sys-color-outline-variant);background:var(--md-sys-color-surface-container-high);color:var(--md-sys-color-on-surface);font:12px ui-monospace,SFMono-Regular,Menlo,monospace;"><button class="m3-pill-btn" type="button" onclick="saveMovieOfTheNightApiKey('settingsMovieOfTheNightApiKeyInput')" data-tr="Kaydet" data-en="Save">Kaydet</button><button class="m3-pill-btn" type="button" onclick="clearMovieOfTheNightApiKey()" data-tr="Sil" data-en="Clear">Sil</button></div><div style="font-size:11px;color:var(--md-sys-color-on-surface-variant);margin-top:6px;" data-tr="Movie of the Night Developers veya RapidAPI anahtarı kabul edilir." data-en="Movie of the Night Developers or RapidAPI keys are supported.">Movie of the Night Developers veya RapidAPI anahtarı kabul edilir.</div><div id="settingsMovieOfTheNightApiKeyState" style="margin-top:5px;font-size:11px;color:var(--md-sys-color-on-surface-variant);"></div></div></section>
+            <section class="atlas-settings-card"><h3 data-tr="Görünüm" data-en="Appearance">Görünüm</h3><p data-tr="Tema, vurgu rengi ve dil tercihleri." data-en="Theme, accent color, and language.">Tema, vurgu rengi ve dil tercihleri.</p><div class="atlas-setting-row"><span data-tr="Tema" data-en="Theme">Tema</span><div class="atlas-ap-row"><button class="atlas-ap-chip" id="settingsThemeDark" onclick="setWebUIPref('theme','dark')" data-tr="Koyu" data-en="Dark">Koyu</button><button class="atlas-ap-chip" id="settingsThemeLight" onclick="setWebUIPref('theme','light')" data-tr="Açık" data-en="Light">Açık</button></div></div><div class="atlas-setting-row"><span data-tr="Vurgu" data-en="Accent">Vurgu</span><div class="atlas-ap-row"><button class="atlas-swatch-btn" id="settingsAccentCoral" style="background:#F59879" title="Coral" aria-label="Coral" onclick="setWebUIPref('palette','coral')"></button><button class="atlas-swatch-btn" id="settingsAccentOcean" style="background:#73B7FF" title="Ocean" aria-label="Ocean" onclick="setWebUIPref('palette','ocean')"></button><button class="atlas-swatch-btn" id="settingsAccentForest" style="background:#72D6A0" title="Forest" aria-label="Forest" onclick="setWebUIPref('palette','forest')"></button><button class="atlas-swatch-btn" id="settingsAccentViolet" style="background:#C2A0FF" title="Violet" aria-label="Violet" onclick="setWebUIPref('palette','violet')"></button></div></div><div class="atlas-setting-row"><span data-tr="Dil" data-en="Language">Dil</span><div class="atlas-ap-row"><button class="atlas-ap-chip" id="settingsLangTr" onclick="setWebUIPref('lang','tr')">Türkçe</button><button class="atlas-ap-chip" id="settingsLangEn" onclick="setWebUIPref('lang','en')">English</button></div></div><div style="margin-top:12px;"><button class="atlas-ap-sync" id="settingsSyncAppearanceBtn" type="button" onclick="syncWebUIPrefsFromServer()"><span data-tr="Uygulama temasıyla eşitle" data-en="Sync with Android app">Uygulama temasıyla eşitle</span></button></div></section>
             <section class="atlas-settings-card"><h3 data-tr="Kişiselleştirme" data-en="Personalization">Kişiselleştirme</h3><p data-tr="Bu tercihler yalnızca bu tarayıcıda saklanır." data-en="These preferences are stored in this browser only.">Bu tercihler yalnızca bu tarayıcıda saklanır.</p><div class="atlas-setting-row"><span data-tr="Daha kompakt içerik kartları" data-en="Compact content cards">Daha kompakt içerik kartları</span><input class="atlas-setting-switch" type="checkbox" id="prefCompactCards" onchange="setLocalCustomization('compact',this.checked)"></div><div class="atlas-setting-row"><span data-tr="Hareket azaltma" data-en="Reduce motion">Hareket azaltma</span><input class="atlas-setting-switch" type="checkbox" id="prefReduceMotion" onchange="setLocalCustomization('reduce_motion',this.checked)"></div><div class="atlas-setting-row"><span data-tr="Oynatıcıyı otomatik başlat" data-en="Autoplay when ready">Oynatıcıyı otomatik başlat</span><input class="atlas-setting-switch" type="checkbox" id="prefAutoplay" onchange="setLocalCustomization('autoplay',this.checked)"></div><div class="atlas-setting-row"><span data-tr="İzleme geçmişini temizle" data-en="Clear watch history">İzleme geçmişini temizle</span><button class="m3-pill-btn" type="button" onclick="clearWatchHistory()" data-tr="Temizle" data-en="Clear">Temizle</button></div></section>
             <section class="atlas-settings-card"><h3 data-tr="İzlemeye devam et" data-en="Continue watching">İzlemeye devam et</h3><p data-tr="Son izledikleriniz ve kaldığınız yerler." data-en="Recently watched titles and your saved progress.">Son izledikleriniz ve kaldığınız yerler.</p><div id="settingsWatchHistory" class="atlas-history-grid"></div></section>
           </div>
+          <section class="atlas-settings-card" style="margin-top:18px;">
+            <h3 data-tr="Akış ve yönetici ayarları" data-en="Streams & admin settings">Akış ve yönetici ayarları</h3>
+            <p data-tr="Özel M3U kaynaklarını ve dosyalarını, yerleşik listeleri, otomatik yenilemeyi, EPG kaynaklarını, kanal temizliğini ve yedekleme işlemlerini yönetin." data-en="Manage custom M3U sources and uploads, built-in playlists, auto-refresh, EPG sources, channel cleanup, and backups.">Özel M3U kaynaklarını ve dosyalarını, yerleşik listeleri, otomatik yenilemeyi, EPG kaynaklarını, kanal temizliğini ve yedekleme işlemlerini yönetin.</p>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="m3-pill-btn primary" type="button" onclick="openExtraSourcesModal()" data-tr="M3U, EPG ve yedekleme ayarları" data-en="M3U, EPG & backup settings">M3U, EPG ve yedekleme ayarları</button>
+              <button class="m3-pill-btn" type="button" onclick="triggerLiveHealthCheck()" data-tr="Kanal sağlık kontrolünü başlat" data-en="Run channel health check">Kanal sağlık kontrolünü başlat</button>
+            </div>
+          </section>
+          <section class="atlas-settings-provider-section" style="margin-top:30px;">
+            <div class="m3-section-header">
+              <div>
+                <h2 class="m3-section-title" id="providersHeading" data-tr="Sağlayıcılar" data-en="Providers">Sağlayıcılar</h2>
+                <div class="m3-section-subtitle" data-tr="Atlas akıllı sağlayıcı motorları" data-en="Atlas smart provider engines">Atlas akıllı sağlayıcı motorları</div>
+              </div>
+            </div>
+            <div class="m3-search-anchor" style="margin-top:0;margin-bottom:18px;">
+              <div class="m3-search-bar">
+                <svg class="m3-icon" style="color:var(--md-sys-color-on-surface-variant);" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+                <input type="text" id="providerSearchInput" class="m3-search-input" placeholder="Sağlayıcı veya alan adı ara..." oninput="renderProvidersGrid()">
+              </div>
+              <div class="m3-chips-row" id="providerCatChips"></div>
+            </div>
+            <div id="providersGrid" class="m3-providers-grid"></div>
+          </section>
         </section>
 
         <!-- TAB 6: YOUTUBE -->
@@ -5010,12 +5252,7 @@ const material3HTML = `<!DOCTYPE html>
         <span class="m3-bottom-label" data-tr="Medya" data-en="Media">Medya</span>
       </button>
 
-      <button class="m3-bottom-item" onclick="switchTab('providers')" id="bottomTabProviders">
-        <div class="m3-bottom-indicator m3-ripple-container">
-          <svg class="m3-icon" viewBox="0 0 24 24"><path d="M20.5 11H19V7c0-1.1-.9-2-2-2h-4V3.5C13 2.12 11.88 1 10.5 1S8 2.12 8 3.5V5H4c-1.1 0-1.99.9-1.99 2v3.8H3.5c1.49 0 2.7 1.21 2.7 2.7s-1.21 2.7-2.7 2.7H2V20c0 1.1.9 2 2 2h3.8v-1.5c0-1.49 1.21-2.7 2.7-2.7 1.49 0 2.7 1.21 2.7 2.7V22H17c1.1 0 2-.9 2-2v-4h1.5c1.38 0 2.5-1.12 2.5-2.5s-1.12-2.5-2.5-2.5z"/></svg>
-        </div>
-        <span class="m3-bottom-label" data-tr="Sağlayıcı" data-en="Providers">Sağlayıcı</span>
-      </button>
+
       <button class="m3-bottom-item" onclick="switchTab('settings')" id="bottomTabSettings" title="Settings">
         <div class="m3-bottom-indicator m3-ripple-container"><svg class="m3-icon" viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94s-.02-.64-.07-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.2 7.2 0 0 0-1.62-.94l-.36-2.54A.49.49 0 0 0 13.9 2h-3.8a.49.49 0 0 0-.49.42L9.25 4.96c-.59.24-1.13.56-1.62.94l-2.39-.96a.5.5 0 0 0-.6.22L2.72 8.48a.5.5 0 0 0 .12.64l2.03 1.58a6.4 6.4 0 0 0 0 1.88l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.12.22.38.3.6.22l2.39-.96c.49.38 1.03.7 1.62.94l.36 2.54c.04.24.25.42.49.42h3.8c.24 0 .45-.18.49-.42l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.48 0 .6-.22l1.92-3.32a.5.5 0 0 0-.12-.64zM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg></div>
         <span class="m3-bottom-label" data-tr="Ayarlar" data-en="Settings">Ayarlar</span>
@@ -5479,6 +5716,36 @@ const material3HTML = `<!DOCTYPE html>
     </div>
   </div>
 
+  <div class="m3-scrim" id="atlasVersionModal" onclick="if(event.target===this) closeVersionInfo()">
+    <section class="m3-dialog" style="max-width:440px;" role="dialog" aria-modal="true" aria-labelledby="atlasVersionTitle">
+      <div class="m3-sheet-handle"></div>
+      <div class="m3-dialog-header">
+        <div class="m3-dialog-title" id="atlasVersionTitle">
+          <svg class="atlas-ico atlas-ico-md" style="color:var(--md-sys-color-primary);" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 15h-2v-2h2v2zm0-4h-2V6h2v7z"/></svg>
+          <span data-tr="Atlas hakkında" data-en="About Atlas">Atlas hakkında</span>
+        </div>
+        <button class="m3-icon-btn" type="button" onclick="closeVersionInfo()" aria-label="Close" title="Close">
+          <svg class="m3-icon" viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </div>
+      <div class="m3-dialog-body" style="gap:12px;">
+        <div style="padding:16px;border-radius:16px;background:var(--md-sys-color-surface-container);border:1px solid var(--md-sys-color-outline-variant);">
+          <div style="font-size:11px;color:var(--md-sys-color-on-surface-variant);" data-tr="Çalışan sunucu sürümü" data-en="Running server version">Çalışan sunucu sürümü</div>
+          <div id="atlasVersionInfoVersion" style="margin-top:5px;font-size:24px;font-weight:750;letter-spacing:-.03em;">—</div>
+        </div>
+        <div class="atlas-setting-row"><span data-tr="Derleme revizyonu" data-en="Build revision">Derleme revizyonu</span><code id="atlasVersionInfoRevision">—</code></div>
+        <div class="atlas-setting-row"><span data-tr="Derleme zamanı" data-en="Build time">Derleme zamanı</span><span id="atlasVersionInfoTime">—</span></div>
+        <div class="atlas-setting-row"><span data-tr="Go çalışma zamanı" data-en="Go runtime">Go çalışma zamanı</span><span id="atlasVersionInfoGo">—</span></div>
+        <div class="atlas-setting-row"><span data-tr="Kaynak ağacı" data-en="Source tree">Kaynak ağacı</span><span id="atlasVersionInfoModified">—</span></div>
+        <div id="atlasVersionInfoStatus" role="status" aria-live="polite" style="min-height:18px;font-size:12px;color:var(--md-sys-color-on-surface-variant);"></div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;">
+          <button class="m3-pill-btn" type="button" onclick="openVersionInfo()" data-tr="Yenile" data-en="Refresh">Yenile</button>
+          <button class="m3-pill-btn primary" type="button" onclick="closeVersionInfo()" data-tr="Kapat" data-en="Close">Kapat</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
   <!-- M3 SNACKBAR (TOAST) -->
   <div class="m3-snackbar" id="m3Snackbar" role="status" aria-live="polite">
     <span class="atlas-toast-ico" id="snackbarIcon"></span>
@@ -5772,6 +6039,7 @@ const material3HTML = `<!DOCTYPE html>
         closeLiveSourceModal();
         if (typeof closeExtraSourcesModal === 'function') closeExtraSourcesModal();
         if (typeof closeEditChannelModal === 'function') closeEditChannelModal();
+        if (typeof closeVersionInfo === 'function') closeVersionInfo();
         var menu = document.getElementById('atlasAppearanceMenu');
         if (menu) menu.classList.remove('open');
         if (!authRequired) closeAuthModal();
@@ -5822,6 +6090,45 @@ const material3HTML = `<!DOCTYPE html>
         tlsB.style.display = tlsOn ? 'inline-flex' : 'none';
       }
       updateAtlasAdminTokenUI();
+    }
+
+    function closeVersionInfo() {
+      var modal = document.getElementById('atlasVersionModal');
+      if (modal) modal.classList.remove('open');
+    }
+
+    async function openVersionInfo() {
+      var modal = document.getElementById('atlasVersionModal');
+      if (modal) modal.classList.add('open');
+      var status = document.getElementById('atlasVersionInfoStatus');
+      if (status) status.textContent = t('Çalışan sunucu bilgileri alınıyor…', 'Loading running server build details…');
+      try {
+        var response = await fetch('/api/status', { headers: authHeaders(), cache: 'no-store' });
+        if (!response.ok) throw new Error('status ' + response.status);
+        var data = await response.json();
+        serverStatusInfo = data || null;
+        var version = data && data.version ? String(data.version).replace(/^v/i, '') : '';
+        var versionLabel = document.getElementById('atlasVersionInfoVersion');
+        if (versionLabel) versionLabel.textContent = version ? 'v' + version : t('Bilinmiyor', 'Unknown');
+        var badge = document.getElementById('atlasVersionBadge');
+        if (badge && version) { badge.textContent = 'v' + version; badge.style.display = 'inline-flex'; }
+        var revision = data && data.build_revision ? String(data.build_revision) : '';
+        var revisionLabel = document.getElementById('atlasVersionInfoRevision');
+        if (revisionLabel) revisionLabel.textContent = revision ? revision.slice(0, 12) : t('Derlemeye eklenmemiş', 'Not embedded');
+        var timeLabel = document.getElementById('atlasVersionInfoTime');
+        if (timeLabel) timeLabel.textContent = data && data.build_time ? String(data.build_time) : t('Derlemeye eklenmemiş', 'Not embedded');
+        var goLabel = document.getElementById('atlasVersionInfoGo');
+        if (goLabel) goLabel.textContent = data && data.go_version ? String(data.go_version) : t('Bilinmiyor', 'Unknown');
+        var modifiedLabel = document.getElementById('atlasVersionInfoModified');
+        if (modifiedLabel) {
+          modifiedLabel.textContent = data && typeof data.build_modified === 'boolean'
+            ? (data.build_modified ? t('Değiştirilmiş', 'Modified') : t('Temiz', 'Clean'))
+            : t('Bilinmiyor', 'Unknown');
+        }
+        if (status) status.textContent = t('Bilgiler çalışan sunucudan yenilendi.', 'Details refreshed from the running server.');
+      } catch (error) {
+        if (status) status.textContent = t('Sunucu derleme bilgileri alınamadı.', 'Could not load server build details.');
+      }
     }
 
     async function loadServerStatus() {
@@ -6504,8 +6811,43 @@ const material3HTML = `<!DOCTYPE html>
       var genres = (d.genres || []).map(function(g) { return '<span class="m3-filter-chip" style="cursor:default;">' + escapeHtml(g) + '</span>'; }).join('');
       var cast = (d.cast || []).map(function(c) { return '<div class="atlas-cast-card"><img src="' + escapeHtml(c.profile_url || POSTER_FALLBACK) + '" loading="lazy" alt="' + escapeHtml(c.name) + '" onerror="this.src=POSTER_FALLBACK"><strong>' + escapeHtml(c.name) + '</strong><span>' + escapeHtml(c.character || '') + '</span></div>'; }).join('');
       var trailer = d.trailer_key ? '<h3>' + t('Fragman', 'Trailer') + '</h3><a class="m3-pill-btn" href="https://www.youtube.com/watch?v=' + encodeURIComponent(d.trailer_key) + '" target="_blank" rel="noopener noreferrer" style="display:flex;align-items:center;gap:12px;width:min(640px,100%);padding:12px;text-decoration:none;"><img src="https://img.youtube.com/vi/' + encodeURIComponent(d.trailer_key) + '/hqdefault.jpg" alt="" loading="lazy" style="width:160px;aspect-ratio:16/9;object-fit:cover;border-radius:8px;"><span>' + atlasIcon('play', 18) + t('Fragmanı YouTube’da aç', 'Watch trailer on YouTube') + '</span></a>' : '';
-      root.innerHTML = '<div class="atlas-title-hero">' + (d.backdrop_url ? '<img class="atlas-title-backdrop" src="' + escapeHtml(d.backdrop_url) + '" alt="" onerror="this.style.display=\'none\'">' : '') + '<div class="atlas-title-shade"></div><div class="atlas-title-toolbar"><button class="m3-pill-btn" onclick="closeMediaDetail()">← ' + t('Geri', 'Back') + '</button><span class="m3-status-chip">' + escapeHtml(isMovie ? t('Film', 'Movie') : t('Dizi', 'Series')) + '</span></div><div class="atlas-title-hero-content"><div class="atlas-title-meta">' + info + '</div><h1 class="atlas-title-heading">' + escapeHtml(d.title || '') + '</h1><div class="atlas-title-meta">' + genres + '</div><p class="atlas-title-overview">' + escapeHtml(d.overview || t('Açıklama bulunamadı.', 'No description available.')) + '</p><div class="atlas-title-actions">' + (isMovie ? '<button class="m3-pill-btn primary" onclick="playCurrentDetail()">' + atlasIcon('play', 17) + '<span>' + t('Şimdi Oynat', 'Play now') + '</span></button>' : '<button class="m3-pill-btn primary" onclick="playCurrentDetail()">' + atlasIcon('play', 17) + '<span>' + t('İlk bölümü oynat', 'Play first episode') + '</span></button>') + '<button class="m3-pill-btn" onclick="addCurrentDetailToLibrary()">' + atlasIcon('plus', 16) + '<span>' + t('Kütüphaneye ekle', 'Add to library') + '</span></button></div></div></div><div class="atlas-title-content">' + (d.director ? '<div class="atlas-title-meta"><strong>' + t('Yönetmen:', 'Director:') + '</strong> ' + escapeHtml(d.director) + '</div>' : '') + (cast ? '<h3>' + t('Oyuncular', 'Cast') + '</h3><div class="atlas-cast-row">' + cast + '</div>' : '') + (!isMovie && d.seasons && d.seasons.length ? '<h3>' + t('Bölümler', 'Episodes') + '</h3><div style="display:flex;gap:10px;align-items:center;"><label for="detailSeasonSelect">' + t('Sezon', 'Season') + '</label><select id="detailSeasonSelect" class="m3-card-select" onchange="loadDetailSeason(this.value)">' + d.seasons.filter(function(x){return x.season_number > 0;}).map(function(x){return '<option value="' + Number(x.season_number) + '">' + escapeHtml(x.name || (t('Sezon ', 'Season ') + x.season_number)) + '</option>';}).join('') + '</select></div><div id="detailEpisodeList" class="atlas-episode-list"></div>' : '') + trailer + ((d.recommendations || []).length ? '<h3>' + t('Benzer içerikler', 'More like this') + '</h3><div class="m3-media-grid">' + d.recommendations.slice(0,8).map(renderMediaCardItem).join('') + '</div>' : '') + '</div>';
+      root.innerHTML = '<div class="atlas-title-hero">' + (d.backdrop_url ? '<img class="atlas-title-backdrop" src="' + escapeHtml(d.backdrop_url) + '" alt="" onerror="this.style.display=\'none\'">' : '') + '<div class="atlas-title-shade"></div><div class="atlas-title-toolbar"><button class="m3-pill-btn" onclick="closeMediaDetail()">← ' + t('Geri', 'Back') + '</button><span class="m3-status-chip">' + escapeHtml(isMovie ? t('Film', 'Movie') : t('Dizi', 'Series')) + '</span></div><div class="atlas-title-hero-content"><div class="atlas-title-meta">' + info + '</div><h1 class="atlas-title-heading">' + escapeHtml(d.title || '') + '</h1><div class="atlas-title-meta">' + genres + '</div><p class="atlas-title-overview">' + escapeHtml(d.overview || t('Açıklama bulunamadı.', 'No description available.')) + '</p><div class="atlas-title-actions">' + (isMovie ? '<button class="m3-pill-btn primary" onclick="playCurrentDetail()">' + atlasIcon('play', 17) + '<span>' + t('Şimdi Oynat', 'Play now') + '</span></button>' : '<button class="m3-pill-btn primary" onclick="playCurrentDetail()">' + atlasIcon('play', 17) + '<span>' + t('İlk bölümü oynat', 'Play first episode') + '</span></button>') + renderDetailLibraryButton(d) + '</div></div></div><div class="atlas-title-content">' + (d.director ? '<div class="atlas-title-meta"><strong>' + t('Yönetmen:', 'Director:') + '</strong> ' + escapeHtml(d.director) + '</div>' : '') + (cast ? '<h3>' + t('Oyuncular', 'Cast') + '</h3><div class="atlas-cast-row">' + cast + '</div>' : '') + (!isMovie && d.seasons && d.seasons.length ? '<h3>' + t('Bölümler', 'Episodes') + '</h3><div style="display:flex;gap:10px;align-items:center;"><label for="detailSeasonSelect">' + t('Sezon', 'Season') + '</label><select id="detailSeasonSelect" class="m3-card-select" onchange="loadDetailSeason(this.value)">' + d.seasons.filter(function(x){return x.season_number > 0;}).map(function(x){return '<option value="' + Number(x.season_number) + '">' + escapeHtml(x.name || (t('Sezon ', 'Season ') + x.season_number)) + '</option>';}).join('') + '</select></div><div id="detailEpisodeList" class="atlas-episode-list"></div>' : '') + trailer + ((d.recommendations || []).length ? '<h3>' + t('Benzer içerikler', 'More like this') + '</h3><div class="m3-media-grid">' + d.recommendations.slice(0,8).map(renderMediaCardItem).join('') + '</div>' : '') + '</div>';
       if (!isMovie && d.seasons && d.seasons.some(function(x){return x.season_number > 0;})) loadDetailSeason(document.getElementById('detailSeasonSelect').value);
+    }
+    function findCurrentDetailLibraryItem() {
+      if (!atlasCurrentDetail) return null;
+      var detailID = Number(atlasCurrentDetail.id || atlasCurrentDetail.tmdb_id);
+      if (!detailID) return null;
+      return libraryItems.find(function(item) {
+        return Number(item.tmdb_id || item.id) === detailID;
+      }) || null;
+    }
+    function renderDetailLibraryButton(detail) {
+      var alreadyAdded = libraryItems.some(function(item) {
+        return Number(item.tmdb_id || item.id) === Number(detail.id || detail.tmdb_id);
+      });
+      var label = alreadyAdded ? t('Kütüphaneden çıkar', 'Remove from library') : t('Kütüphaneye ekle', 'Add to library');
+      return '<button id="detailLibraryButton" class="m3-pill-btn' + (alreadyAdded ? '' : ' primary') + '" type="button" aria-pressed="' + (alreadyAdded ? 'true' : 'false') + '" title="' + label + '" onclick="toggleCurrentDetailLibrary()">' + atlasIcon(alreadyAdded ? 'check' : 'plus', 16) + '<span>' + label + '</span></button>';
+    }
+    function updateDetailLibraryButton() {
+      var button = document.getElementById('detailLibraryButton');
+      if (!button || !atlasCurrentDetail) return;
+      var alreadyAdded = !!findCurrentDetailLibraryItem();
+      var label = alreadyAdded ? t('Kütüphaneden çıkar', 'Remove from library') : t('Kütüphaneye ekle', 'Add to library');
+      button.classList.toggle('primary', !alreadyAdded);
+      button.setAttribute('aria-pressed', alreadyAdded ? 'true' : 'false');
+      button.title = label;
+      button.innerHTML = atlasIcon(alreadyAdded ? 'check' : 'plus', 16) + '<span>' + label + '</span>';
+    }
+    async function toggleCurrentDetailLibrary() {
+      if (!atlasCurrentDetail) return;
+      var button = document.getElementById('detailLibraryButton');
+      if (button) button.disabled = true;
+      var existing = findCurrentDetailLibraryItem();
+      if (existing) await removeFromLibrary(existing.id, existing.title || atlasCurrentDetail.title);
+      else await addCurrentDetailToLibrary();
+      if (button && button.isConnected) button.disabled = false;
+      updateDetailLibraryButton();
     }
     async function loadDetailSeason(season) {
       if (!atlasCurrentDetail) return;
@@ -6516,7 +6858,17 @@ const material3HTML = `<!DOCTYPE html>
         var res = await fetch('/api/tmdb/season?id=' + encodeURIComponent(atlasCurrentDetail.id) + '&season=' + encodeURIComponent(season), { headers: authHeaders() });
         var data = await res.json();
         var eps = data.episodes || [];
-        wrap.innerHTML = eps.length ? eps.map(function(ep) { return '<div class="atlas-episode-row"><div style="min-width:0;flex:1;"><strong>' + escapeHtml('E' + ep.episode_number + ' · ' + (ep.name || t('Bölüm', 'Episode'))) + '</strong><div class="atlas-history-sub">' + escapeHtml(ep.overview || '') + '</div></div><button class="m3-pill-btn primary" onclick="playDetailEpisode(' + Number(season) + ',' + Number(ep.episode_number) + ')">' + atlasIcon('play', 15) + '<span>' + t('Oynat', 'Play') + '</span></button></div>'; }).join('') : '<div class="atlas-history-sub">' + t('Bölüm bilgisi bulunamadı.', 'No episode information found.') + '</div>';
+        wrap.innerHTML = eps.length ? eps.map(function(ep) {
+          var episodeName = ep.name || t('Bölüm', 'Episode');
+          var episodeStill = ep.still_path
+            ? 'https://image.tmdb.org/t/p/w500' + ep.still_path
+            : (atlasCurrentDetail.backdrop_url || atlasCurrentDetail.poster_url || POSTER_FALLBACK);
+          return '<article class="atlas-episode-row">' +
+            '<img class="atlas-episode-still" src="' + escapeHtml(episodeStill) + '" loading="lazy" alt="' + escapeHtml(episodeName) + '" onerror="this.onerror=null;this.src=POSTER_FALLBACK;">' +
+            '<div style="min-width:0;flex:1;"><strong>' + escapeHtml('E' + ep.episode_number + ' · ' + episodeName) + '</strong><div class="atlas-history-sub">' + escapeHtml(ep.overview || '') + '</div></div>' +
+            '<button class="m3-pill-btn primary" onclick="playDetailEpisode(' + Number(season) + ',' + Number(ep.episode_number) + ')">' + atlasIcon('play', 15) + '<span>' + t('Oynat', 'Play') + '</span></button>' +
+          '</article>';
+        }).join('') : '<div class="atlas-history-sub">' + t('Bölüm bilgisi bulunamadı.', 'No episode information found.') + '</div>';
       } catch (e) { wrap.innerHTML = '<div class="atlas-history-sub">' + t('Bölümler yüklenemedi.', 'Could not load episodes.') + '</div>'; }
     }
     function playCurrentDetail() {
@@ -6564,12 +6916,6 @@ const material3HTML = `<!DOCTYPE html>
       applyLocalCustomization();
       showToast(t('Tercih kaydedildi.', 'Preference saved.'), 'check');
     }
-    function settingsOpenCredentials(event) {
-      if (event) event.stopPropagation();
-      var menu = document.getElementById('atlasAppearanceMenu');
-      if (menu) menu.classList.add('open');
-      setTimeout(function() { var el = document.getElementById('atlasAdminTokenInput'); if (el) el.focus(); }, 50);
-    }
     function renderSettingsPage() {
       var summary = document.getElementById('settingsAccountSummary');
       var actions = document.getElementById('settingsAccountActions');
@@ -6582,6 +6928,8 @@ const material3HTML = `<!DOCTYPE html>
         else { addSettingsAction(t('Giriş yap', 'Sign in'), true, function(){ openAuthModal('login', false); }); addSettingsAction(t('Hesap oluştur', 'Create account'), false, function(){ openAuthModal('register', false); }); }
       }
       applyLocalCustomization();
+      updateAtlasAdminTokenUI();
+      loadMovieOfTheNightApiKeyStatus();
       renderSettingsHistory();
     }
 
@@ -6700,14 +7048,182 @@ const material3HTML = `<!DOCTYPE html>
       }, 3000);
     }
 
+    var ATLAS_UI_SESSION_STORAGE_KEY = 'atlas_ui_session_v1';
+    var atlasUIStateReady = false;
+    var atlasRestoringUIState = false;
+    var atlasUIStateSaveTimer = null;
+    var atlasUIState = null;
+    var atlasPersistentTabs = ['search', 'youtube', 'library', 'live', 'media', 'settings'];
+    var atlasPersistentInputIDs = ['searchInput', 'librarySearchInput', 'liveSearchInput', 'providerSearchInput', 'streamingProviderSearch', 'streamingMoviesSearch', 'musicQuery', 'mrRadioSearch', 'mrMediaSearch', 'mrRadioDiscoverQuery', 'mrRadioDiscoverCountry', 'ytSearchInput', 'ytChannelSearch'];
+
+    function atlasUIStateKey() {
+      var owner = currentUser && (currentUser.id || currentUser.username) ? (currentUser.id || currentUser.username) : 'local';
+      return ATLAS_UI_SESSION_STORAGE_KEY + ':' + String(owner);
+    }
+
+    function saveAtlasUIState(skipScroll) {
+      if (!atlasUIStateReady || atlasRestoringUIState) return;
+      var state = atlasUIState || { version: 1, scroll: {}, fields: {} };
+      state.version = 1;
+      state.tab = currentTab;
+      state.scroll = state.scroll || {};
+      state.fields = state.fields || {};
+      if (!skipScroll && currentTab) state.scroll[currentTab] = Math.max(0, Math.round(window.scrollY || 0));
+      atlasPersistentInputIDs.forEach(function(id) {
+        var input = document.getElementById(id);
+        if (input) state.fields[id] = String(input.value || '').slice(0, 300);
+      });
+      state.libraryFilter = activeFilter;
+      state.searchFilter = activeSearchFilter;
+      state.discoverFeed = activeDiscoverFeed;
+      state.providerCategory = activeProviderCat;
+      state.liveGroup = activeLiveGroup;
+      state.liveOnlyWorking = !!liveOnlyWorking;
+      state.showHiddenLive = !!showHiddenLive;
+      state.mediaSubTab = mrActiveSubTab;
+      state.youtubeView = ytView;
+      atlasUIState = state;
+      try { localStorage.setItem(atlasUIStateKey(), JSON.stringify(state)); } catch (e) {}
+    }
+
+    function restoreAtlasUIState() {
+      var state = null;
+      try {
+        state = JSON.parse(localStorage.getItem(atlasUIStateKey()) || 'null');
+      } catch (e) {}
+      if (!state || typeof state !== 'object' || Array.isArray(state)) state = {};
+      atlasUIState = state;
+      if (state.tab === 'providers') state.tab = 'settings';
+      var validTabs = atlasPersistentTabs;
+      if (validTabs.indexOf(state.tab) >= 0) currentTab = state.tab;
+      if (['all', 'movie', 'series', 'anime'].indexOf(state.libraryFilter) >= 0) activeFilter = state.libraryFilter;
+      if (['all', 'movie', 'series', 'anime'].indexOf(state.searchFilter) >= 0) activeSearchFilter = state.searchFilter;
+      if (['trending', 'popular_movies', 'popular_series', 'popular_anime'].indexOf(state.discoverFeed) >= 0) activeDiscoverFeed = state.discoverFeed;
+      if (typeof state.providerCategory === 'string' && state.providerCategory.length <= 40) activeProviderCat = state.providerCategory;
+      if (typeof state.liveGroup === 'string' && state.liveGroup.length <= 80) activeLiveGroup = state.liveGroup;
+      liveOnlyWorking = !!state.liveOnlyWorking;
+      showHiddenLive = !!state.showHiddenLive;
+      if (state.mediaSubTab === 'radio' || state.mediaSubTab === 'media') mrActiveSubTab = state.mediaSubTab;
+      if (['home', 'subscriptions', 'recommendations', 'watch-later', 'history'].indexOf(state.youtubeView) >= 0) ytView = state.youtubeView;
+      if (state.fields && typeof state.fields === 'object') {
+        atlasPersistentInputIDs.forEach(function(id) {
+          var input = document.getElementById(id);
+          var value = state.fields[id];
+          if (input && typeof value === 'string') input.value = value.slice(0, 300);
+        });
+      }
+      document.querySelectorAll('#discoverFeedTabs [data-feed]').forEach(function(button) {
+        button.classList.toggle('active', button.getAttribute('data-feed') === activeDiscoverFeed);
+      });
+      function restoreFilterChip(containerSelector, handlerName, selected) {
+        document.querySelectorAll(containerSelector + ' button').forEach(function(button) {
+          var handler = button.getAttribute('onclick') || '';
+          if (handler.indexOf(handlerName + '(') >= 0) {
+            button.classList.toggle('active', handler.indexOf(handlerName + "('" + selected + "'") >= 0);
+          }
+        });
+      }
+      restoreFilterChip('#tab-library .m3-section-header', 'filterLibrary', activeFilter);
+      restoreFilterChip('#tab-search .m3-search-anchor .m3-chips-row', 'filterSearchResults', activeSearchFilter);
+      atlasUIStateReady = true;
+      return state;
+    }
+
+    function restoreAtlasTabScroll(tab) {
+      var y = atlasUIState && atlasUIState.scroll && Number(atlasUIState.scroll[tab]);
+      if (!Number.isFinite(y) || y < 0) return;
+      requestAnimationFrame(function() { window.scrollTo(0, y); });
+    }
+
+    function bindAtlasUIStatePersistence() {
+      atlasPersistentInputIDs.forEach(function(id) {
+        var input = document.getElementById(id);
+        if (!input || input.dataset.atlasPersistBound === '1') return;
+        input.dataset.atlasPersistBound = '1';
+        input.addEventListener('input', saveAtlasUIState);
+        input.addEventListener('change', saveAtlasUIState);
+      });
+      window.addEventListener('scroll', function() {
+        if (!atlasUIStateReady || atlasUIStateSaveTimer) return;
+        atlasUIStateSaveTimer = setTimeout(function() { atlasUIStateSaveTimer = null; saveAtlasUIState(); }, 250);
+      }, { passive: true });
+      window.addEventListener('pagehide', saveAtlasUIState);
+      document.addEventListener('click', function() {
+        if (!atlasUIStateReady) return;
+        if (atlasUIStateSaveTimer) clearTimeout(atlasUIStateSaveTimer);
+        atlasUIStateSaveTimer = setTimeout(function() { atlasUIStateSaveTimer = null; saveAtlasUIState(true); }, 0);
+      });
+    }
+
+    var atlasDockedSearchNode = null;
+    var atlasDockedSearchMarker = null;
+
+    function restoreAtlasSearchToPage() {
+      if (!atlasDockedSearchNode) return;
+      if (atlasDockedSearchMarker && atlasDockedSearchMarker.parentNode) {
+        var originalParent = atlasDockedSearchMarker.parentNode;
+        originalParent.insertBefore(atlasDockedSearchNode, atlasDockedSearchMarker.nextSibling);
+        if (originalParent.getAttribute('data-atlas-search-docked') === 'true') originalParent.removeAttribute('data-atlas-search-docked');
+        originalParent.removeChild(atlasDockedSearchMarker);
+      }
+      atlasDockedSearchNode = null;
+      atlasDockedSearchMarker = null;
+    }
+
+    function currentPageSearchNode() {
+      var input, page;
+      if (currentTab === 'search') {
+        page = document.getElementById('streamingMoviesPage');
+        if (page && !page.hidden) return document.getElementById('streamingMoviesSearch').closest('.m3-search-bar');
+        page = document.getElementById('streamingServicesPage');
+        if (page && !page.hidden) return document.getElementById('streamingProviderSearch').closest('.m3-search-bar');
+        return document.getElementById('searchInput').closest('.m3-search-bar');
+      }
+      if (currentTab === 'library') return document.getElementById('librarySearchInput').closest('.m3-search-bar');
+      if (currentTab === 'live') return document.getElementById('liveSearchInput').closest('.m3-search-bar');
+      if (currentTab === 'media') {
+        input = document.getElementById(mrActiveSubTab === 'media' ? 'mrMediaSearch' : 'mrRadioSearch');
+        return input ? input.closest('.m3-search-bar') : null;
+      }
+      if (currentTab === 'settings') return document.getElementById('providerSearchInput').closest('.m3-search-bar');
+      if (currentTab === 'youtube') {
+        page = document.getElementById('ytChannelPage');
+        if (page && !page.hidden) return document.getElementById('ytChannelSearch').closest('.m3-search-bar');
+        return document.getElementById('ytSearchForm');
+      }
+      return null;
+    }
+
+    function updateContextSearchDock() {
+      var dock = document.getElementById('atlasContextSearchDock');
+      if (!dock) return;
+      restoreAtlasSearchToPage();
+      dock.innerHTML = '';
+      dock.classList.remove('active');
+      var node = currentPageSearchNode();
+      if (!node || !node.parentNode) return;
+      var originalParent = node.parentElement;
+      if (originalParent && originalParent.classList.contains('m3-search-anchor') && originalParent.children.length === 1) {
+        originalParent.setAttribute('data-atlas-search-docked', 'true');
+      }
+      atlasDockedSearchMarker = document.createComment('atlas-context-search-home');
+      node.parentNode.insertBefore(atlasDockedSearchMarker, node);
+      atlasDockedSearchNode = node;
+      dock.appendChild(node);
+      dock.classList.add('active');
+    }
+
     function switchTab(tab) {
+      if (tab === 'providers') tab = 'settings';
+      if (atlasPersistentTabs.indexOf(tab) < 0) return;
+      if (atlasUIStateReady && !atlasRestoringUIState) saveAtlasUIState();
+      var previousTab = currentTab;
       currentTab = tab;
       var map = [
         ['search', 'railTabSearch', 'bottomTabSearch', 'tab-search'],
         ['library', 'railTabLibrary', 'bottomTabLibrary', 'tab-library'],
         ['live', 'railTabLive', 'bottomTabLive', 'tab-live'],
         ['media', 'railTabMedia', 'bottomTabMedia', 'tab-media'],
-        ['providers', 'railTabProviders', 'bottomTabProviders', 'tab-providers'],
         ['settings', 'railTabSettings', 'bottomTabSettings', 'tab-settings'],
         ['youtube', 'railTabYouTube', 'bottomTabYouTube', 'tab-youtube']
       ];
@@ -6723,16 +7239,29 @@ const material3HTML = `<!DOCTYPE html>
 
       if (tab === 'library') loadLibrary();
       if (tab === 'live') loadLiveChannels();
-      if (tab === 'media') {
-        if (mrActiveSubTab === 'media') loadWebLocalMedia();
-        else loadWebRadioStations();
+      if (tab === 'media') switchMediaRadioTab(mrActiveSubTab);
+      if (tab === 'settings') {
+        renderSettingsPage();
+        loadProviders();
       }
-      if (tab === 'providers') loadProviders();
-      if (tab === 'settings') renderSettingsPage();
-      if (tab === 'search') renderWatchProgress();
+      if (tab === 'search') {
+        if (atlasUIStateReady && !atlasRestoringUIState && searchInputEl && searchInputEl.value.trim()) doSearch(searchInputEl.value.trim());
+        else renderWatchProgress();
+      }
       if (tab === 'youtube') {
         ytSearchMode = false;
         ytLoadProfiles();
+      }
+      updateContextSearchDock();
+      if (atlasUIStateReady && !atlasRestoringUIState) {
+        if (previousTab !== tab) {
+          restoreAtlasTabScroll(tab);
+          atlasUIState = atlasUIState || { version: 1, scroll: {}, fields: {} };
+          atlasUIState.tab = tab;
+          try { localStorage.setItem(atlasUIStateKey(), JSON.stringify(atlasUIState)); } catch (e) {}
+        } else {
+          saveAtlasUIState();
+        }
       }
     }
 
@@ -6975,6 +7504,7 @@ const material3HTML = `<!DOCTYPE html>
       document.getElementById('ytChannelPage').hidden = false;
       document.getElementById('ytWatchPage').hidden = true;
       document.getElementById('ytResults').hidden = true;
+      if (currentTab === 'youtube') updateContextSearchDock();
       document.getElementById('ytEmpty').hidden = true;
       document.querySelector('.atlas-yt-toolbar').hidden = true;
       document.getElementById('ytChannelPageId').textContent = channelID;
@@ -7089,6 +7619,7 @@ const material3HTML = `<!DOCTYPE html>
       if (ytItems.length) ytRender(ytItems);
       else if (ytSearchMode) ytSetStatus(t('Sonuç bulunamadı.', 'No results found.'));
       else ytLoadView();
+      if (currentTab === 'youtube') updateContextSearchDock();
     }
 
     function ytAddCurrentWatchLater() {
@@ -7198,6 +7729,7 @@ const material3HTML = `<!DOCTYPE html>
       document.getElementById('ytChannelPage').hidden = !returnToChannel;
       document.getElementById('ytResults').hidden = returnToChannel;
       document.getElementById('ytEmpty').hidden = returnToChannel || ytItems.length > 0;
+      if (currentTab === 'youtube') updateContextSearchDock();
       document.querySelector('.atlas-yt-toolbar').hidden = returnToChannel;
       ytStreamRequest++;
       var player = document.getElementById('ytPlayerVideo');
@@ -7269,8 +7801,10 @@ const material3HTML = `<!DOCTYPE html>
 
     async function loadLibrary() {
       if (isMultiUser && !currentUser) {
+        libraryItems = [];
         updateLibraryBadges(0);
         renderLibrary();
+        updateDetailLibraryButton();
         return;
       }
       try {
@@ -7282,6 +7816,7 @@ const material3HTML = `<!DOCTYPE html>
         libraryItems = await res.json() || [];
         updateLibraryBadges(libraryItems.length);
         renderLibrary();
+        updateDetailLibraryButton();
       } catch (e) {
         console.error(e);
       }
@@ -7298,13 +7833,21 @@ const material3HTML = `<!DOCTYPE html>
       const grid = document.getElementById('libraryGrid');
       let filtered = libraryItems;
       if (activeFilter !== 'all') {
-        filtered = libraryItems.filter(it => it.type === activeFilter);
+        filtered = filtered.filter(it => it.type === activeFilter);
+      }
+      var libraryQuery = ((document.getElementById('librarySearchInput') || {}).value || '').trim().toLocaleLowerCase();
+      if (libraryQuery) {
+        filtered = filtered.filter(function(item) {
+          return [item.title, item.original_title, item.year].some(function(value) {
+            return String(value || '').toLocaleLowerCase().indexOf(libraryQuery) >= 0;
+          });
+        });
       }
 
       if (filtered.length === 0) {
         grid.innerHTML = '<div class="m3-empty-state" style="grid-column: 1/-1;">' +
           '<svg class="m3-empty-icon" viewBox="0 0 24 24"><path d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-8 12.5v-9l6 4.5-6 4.5z"/></svg>' +
-          '<h3 style="font-size:17px; color:var(--md-sys-color-on-surface);">' + t('Kütüphanenizde henüz içerik yok.', 'Your library is empty.') + '</h3>' +
+          '<h3 style="font-size:17px; color:var(--md-sys-color-on-surface);">' + (libraryQuery ? t('Aramanızla eşleşen içerik yok.', 'No matching library items.') : t('Kütüphanenizde henüz içerik yok.', 'Your library is empty.')) + '</h3>' +
           '<p style="font-size:13px;">' + t('Keşfet sekmesinden arama yaparak film, dizi ve anime ekleyebilirsiniz.', 'Browse or search from Discover to add movies, series, and anime.') + '</p>' +
         '</div>';
         return;
@@ -7582,18 +8125,10 @@ const material3HTML = `<!DOCTYPE html>
     }
 
     function renderMediaCardItem(it) {
-      var isAdded = libraryItems.some(function(lib) { return lib.tmdb_id === it.id; });
       var badgeClass = it.type === 'anime' ? 'm3-badge-anime' : (it.type === 'series' ? 'm3-badge-series' : 'm3-badge-movie');
       var badgeLabel = mediaTypeBadgeHtml(it.type);
       var poster = it.poster_url || POSTER_FALLBACK;
       var rating = it.rating ? (atlasIcon('star', 11, 'color:var(--atlas-gold);') + '<span>' + Number(it.rating).toFixed(1) + '</span>') : '';
-
-      var actionBtn = isAdded
-        ? '<button class="m3-card-btn added">' + atlasIcon('check', 15) + '<span>' + t('Kütüphanede', 'In Library') + '</span></button>'
-        : '<button class="m3-card-btn add-btn m3-ripple-container" onclick="addToLibrary(' + JSON.stringify(it).replace(/"/g, '&quot;') + ')">' +
-            atlasIcon('plus', 16) +
-            '<span>' + t('Kütüphaneme Ekle', 'Add to Library') + '</span>' +
-          '</button>';
 
       return '<div class="m3-media-card">' +
         '<div class="m3-poster-box">' +
@@ -7607,7 +8142,6 @@ const material3HTML = `<!DOCTYPE html>
             '<div class="m3-card-title" role="button" tabindex="0" data-type="' + escapeHtml(it.type || 'movie') + '" onclick="openMediaDetailById(' + Number(it.id) + ',this.dataset.type)" onkeydown="if(event.key===\'Enter\'||event.key===\' \')openMediaDetailById(' + Number(it.id) + ',this.dataset.type)" title="' + escapeHtml(it.title) + '">' + escapeHtml(it.title) + '</div>' +
             '<div class="m3-card-meta"><span>' + escapeHtml(it.year || 'N/A') + '</span></div>' +
           '</div>' +
-          actionBtn +
         '</div>' +
       '</div>';
     }
@@ -7838,6 +8372,7 @@ const material3HTML = `<!DOCTYPE html>
       document.getElementById('discoverHomeView').hidden = page !== 'home';
       document.getElementById('streamingServicesPage').hidden = page !== 'services';
       document.getElementById('streamingMoviesPage').hidden = page !== 'movies';
+      if (currentTab === 'search') updateContextSearchDock();
     }
 
     function openStreamingServicesPage() {
@@ -7927,6 +8462,8 @@ const material3HTML = `<!DOCTYPE html>
       }
       streamingProviderRequest++;
       streamingProviderMovies = [];
+      var streamingMovieSearchInput = document.getElementById('streamingMoviesSearch');
+      if (streamingMovieSearchInput) streamingMovieSearchInput.value = '';
       streamingMovieCursor = '';
       streamingProviderLoading = true;
       streamingMoviesLoadingMore = false;
@@ -7941,17 +8478,25 @@ const material3HTML = `<!DOCTYPE html>
       var moreWrap = document.getElementById('streamingMoviesMoreWrap');
       var moreButton = document.getElementById('streamingMoviesMore');
       if (!results) return;
+      var movieQuery = ((document.getElementById('streamingMoviesSearch') || {}).value || '').trim().toLocaleLowerCase();
+      var visibleMovies = streamingProviderMovies.filter(function(item) {
+        return !movieQuery || [item.title, item.original_title].some(function(value) {
+          return String(value || '').toLocaleLowerCase().indexOf(movieQuery) >= 0;
+        });
+      });
       if (streamingProviderLoading && !streamingMoviesLoadingMore) {
         results.innerHTML = renderMediaSkeletons(8);
-      } else if (!streamingProviderMovies.length) {
-        var emptyText = streamingMoviesHasMore
-          ? t('Bu sayfada gösterilecek içerik yok; devam etmek için daha fazla yükleyin.', 'No eligible titles on this page; load more to continue.')
-          : (selectedStreamingProvider && selectedStreamingProvider.id === 'tabii'
-            ? t('Tabii kataloğunda içerik bulunamadı.', 'No titles found in the Tabii catalog.')
-            : t('Bu servisin abonelik kataloğunda film bulunamadı.', 'No movies found in this service subscription catalog.'));
+      } else if (!visibleMovies.length) {
+        var emptyText = streamingProviderMovies.length && movieQuery
+          ? t('Aramanızla eşleşen içerik bulunamadı.', 'No matching titles found.')
+          : (streamingMoviesHasMore
+            ? t('Bu sayfada gösterilecek içerik yok; devam etmek için daha fazla yükleyin.', 'No eligible titles on this page; load more to continue.')
+            : (selectedStreamingProvider && selectedStreamingProvider.id === 'tabii'
+              ? t('Tabii kataloğunda içerik bulunamadı.', 'No titles found in the Tabii catalog.')
+              : t('Bu servisin abonelik kataloğunda film bulunamadı.', 'No movies found in this service subscription catalog.')));
         results.innerHTML = '<div class="m3-empty-state" style="grid-column:1/-1;">' + emptyText + '</div>';
       } else {
-        results.innerHTML = streamingProviderMovies.map(function(item) {
+        results.innerHTML = visibleMovies.map(function(item) {
           return item.id > 0 ? renderMediaCardItem(item) : renderMovieOfTheNightCard(item);
         }).join('');
       }
@@ -9275,8 +9820,13 @@ const material3HTML = `<!DOCTYPE html>
     var atlasActiveUIPrefs = { theme: 'dark', palette: 'coral', lang: 'tr' };
     var ATLAS_PLACEHOLDER_EN = {
       'searchInput': 'Search movies, series, or anime (e.g. Solo Leveling, Inception, Breaking Bad)...',
+      'librarySearchInput': 'Search your library...',
       'liveSearchInput': 'Search channels or current show (e.g. TRT 1, BNT 1, News)...',
       'providerSearchInput': 'Search providers or domains...',
+      'streamingProviderSearch': 'Search streaming services...',
+      'streamingMoviesSearch': 'Search this service...',
+      'ytSearchInput': 'Search YouTube videos...',
+      'ytChannelSearch': 'Search this channel...',
       'mrRadioSearch': 'Search radio stations...',
       'mrMediaSearch': 'Search local files...',
       'mrRadioName': 'Station name',
@@ -9308,7 +9858,15 @@ const material3HTML = `<!DOCTYPE html>
         ['apAccentCoral', palette === 'coral'],
         ['apAccentOcean', palette === 'ocean'],
         ['apAccentForest', palette === 'forest'],
-        ['apAccentViolet', palette === 'violet']
+        ['apAccentViolet', palette === 'violet'],
+        ['settingsLangTr', lang === 'tr'],
+        ['settingsLangEn', lang === 'en'],
+        ['settingsThemeDark', theme === 'dark'],
+        ['settingsThemeLight', theme === 'light'],
+        ['settingsAccentCoral', palette === 'coral'],
+        ['settingsAccentOcean', palette === 'ocean'],
+        ['settingsAccentForest', palette === 'forest'],
+        ['settingsAccentViolet', palette === 'violet']
       ];
       for (var i = 0; i < ids.length; i++) {
         var el = document.getElementById(ids[i][0]);
@@ -9341,7 +9899,7 @@ const material3HTML = `<!DOCTYPE html>
         renderLiveSummaryBar();
         renderLiveChannels();
       }
-      if (currentTab === 'providers' && providerList.length) {
+      if (currentTab === 'settings' && providerList.length) {
         renderProviderCatChips();
         renderProvidersGrid();
       }
@@ -9423,14 +9981,18 @@ const material3HTML = `<!DOCTYPE html>
     }
 
     function updateAtlasAdminTokenUI() {
-      var inp = document.getElementById('atlasAdminTokenInput');
-      if (inp && document.activeElement !== inp && inp.value !== atlasAdminToken) inp.value = atlasAdminToken;
-      var st = document.getElementById('atlasAdminTokenState');
-      if (st) {
-        st.innerHTML = atlasAdminToken
-          ? ('<span style="display:inline-flex;align-items:center;gap:4px;color:var(--atlas-success-soft);">' + atlasIcon('check', 12) + t('Anahtar bu tarayıcıda kayıtlı', 'Token saved in this browser') + '</span>')
-          : t('İsteğe bağlı — salt-okunur modda gerekir', 'Optional — only needed in read-only mode');
-      }
+      ['atlasAdminTokenInput', 'settingsAdminTokenInput'].forEach(function(id) {
+        var input = document.getElementById(id);
+        if (input && document.activeElement !== input && input.value !== atlasAdminToken) input.value = atlasAdminToken;
+      });
+      ['atlasAdminTokenState', 'settingsAdminTokenState'].forEach(function(id) {
+        var status = document.getElementById(id);
+        if (status) {
+          status.innerHTML = atlasAdminToken
+            ? ('<span style="display:inline-flex;align-items:center;gap:4px;color:var(--atlas-success-soft);">' + atlasIcon('check', 12) + t('Anahtar bu tarayıcıda kayıtlı', 'Token saved in this browser') + '</span>')
+            : t('İsteğe bağlı — salt-okunur modda gerekir', 'Optional — only needed in read-only mode');
+        }
+      });
       var badge = document.getElementById('atlasAdminBadge');
       var badgeIco = document.getElementById('atlasAdminBadgeIcon');
       var badgeTxt = document.getElementById('atlasAdminBadgeText');
@@ -9448,8 +10010,8 @@ const material3HTML = `<!DOCTYPE html>
       }
     }
 
-    function saveAtlasAdminToken() {
-      var inp = document.getElementById('atlasAdminTokenInput');
+    function saveAtlasAdminToken(inputID) {
+      var inp = document.getElementById(inputID || 'atlasAdminTokenInput');
       atlasAdminToken = inp ? inp.value.trim() : '';
       try {
         if (atlasAdminToken) localStorage.setItem(ATLAS_ADMIN_TOKEN_KEY, atlasAdminToken);
@@ -9462,24 +10024,27 @@ const material3HTML = `<!DOCTYPE html>
     }
 
     async function loadMovieOfTheNightApiKeyStatus() {
-      var status = document.getElementById('movieOfTheNightApiKeyState');
-      if (!status) return;
+      var statuses = ['movieOfTheNightApiKeyState', 'settingsMovieOfTheNightApiKeyState'].map(function(id) { return document.getElementById(id); }).filter(Boolean);
+      if (!statuses.length) return;
       try {
         var response = await fetch('/api/settings/movieofthenight-key', { headers: authHeaders() });
         if (!response.ok) throw new Error('status ' + response.status);
         var data = await response.json();
-        status.textContent = data.configured
+        var message = data.configured
           ? t('Anahtar sunucuda kayıtlı; güvenlik için gösterilmez.', 'Key is stored on the server and hidden for safety.')
           : t('API anahtarı henüz ayarlanmamış.', 'API key is not configured yet.');
-        var input = document.getElementById('movieOfTheNightApiKeyInput');
-        if (input) input.placeholder = data.configured ? t('Yeni anahtar girerek değiştirin', 'Enter a new key to replace') : 'API key';
+        statuses.forEach(function(status) { status.textContent = message; });
+        ['movieOfTheNightApiKeyInput', 'settingsMovieOfTheNightApiKeyInput'].forEach(function(id) {
+          var input = document.getElementById(id);
+          if (input) input.placeholder = data.configured ? t('Yeni anahtar girerek değiştirin', 'Enter a new key to replace') : 'API key';
+        });
       } catch (e) {
-        status.textContent = t('API anahtarı durumu okunamadı.', 'Could not read API key status.');
+        statuses.forEach(function(status) { status.textContent = t('API anahtarı durumu okunamadı.', 'Could not read the API key status.'); });
       }
     }
 
-    async function saveMovieOfTheNightApiKey() {
-      var input = document.getElementById('movieOfTheNightApiKeyInput');
+    async function saveMovieOfTheNightApiKey(inputID) {
+      var input = document.getElementById(inputID || 'movieOfTheNightApiKeyInput');
       var apiKey = input ? input.value.trim() : '';
       if (!apiKey) {
         showToast(t('Önce API anahtarını girin.', 'Enter an API key first.'), 'warn');
@@ -9494,7 +10059,10 @@ const material3HTML = `<!DOCTYPE html>
           body: JSON.stringify({ api_key: apiKey })
         });
         if (!response.ok) throw new Error('status ' + response.status);
-        if (input) input.value = '';
+        ['movieOfTheNightApiKeyInput', 'settingsMovieOfTheNightApiKeyInput'].forEach(function(id) {
+          var field = document.getElementById(id);
+          if (field) field.value = '';
+        });
         await loadMovieOfTheNightApiKeyStatus();
         showToast(t('API anahtarı sunucuya kaydedildi.', 'API key saved on the server.'), 'check');
       } catch (e) {
@@ -9506,8 +10074,10 @@ const material3HTML = `<!DOCTYPE html>
       try {
         var response = await fetch('/api/settings/movieofthenight-key', { method: 'DELETE', headers: authHeaders() });
         if (!response.ok) throw new Error('status ' + response.status);
-        var input = document.getElementById('movieOfTheNightApiKeyInput');
-        if (input) input.value = '';
+        ['movieOfTheNightApiKeyInput', 'settingsMovieOfTheNightApiKeyInput'].forEach(function(id) {
+          var field = document.getElementById(id);
+          if (field) field.value = '';
+        });
         await loadMovieOfTheNightApiKeyStatus();
         showToast(t('API anahtarı silindi.', 'API key cleared.'), 'check');
       } catch (e) {
@@ -9678,6 +10248,7 @@ const material3HTML = `<!DOCTYPE html>
       if (mBtn) mBtn.classList.toggle('active', !isRadio);
       if (isRadio) loadWebRadioStations();
       else loadWebLocalMedia();
+      if (currentTab === 'media') updateContextSearchDock();
     }
 
     function closeLocalVideoStage() {
@@ -10387,13 +10958,23 @@ const material3HTML = `<!DOCTYPE html>
 
     // Initial load sequence
     applyLocalCustomization();
+    bindAtlasUIStatePersistence();
     renderWatchProgress();
     (async () => {
       updateAtlasAdminTokenUI();
       await loadServerStatus();
       await checkAuthMe();
+      restoreAtlasUIState();
+      atlasRestoringUIState = true;
+      switchTab(currentTab);
+      atlasRestoringUIState = false;
       await loadLibrary();
-      loadDiscoverHome();
+      if (searchInputEl && searchInputEl.value.trim()) {
+        searchClearBtn.style.display = 'flex';
+        await doSearch(searchInputEl.value.trim());
+      } else {
+        loadDiscoverHome();
+      }
       var initialTitleRoute = location.hash.match(/^#title\/(movie|series|anime)\/(\d+)$/);
       if (initialTitleRoute) openMediaDetailById(initialTitleRoute[2], initialTitleRoute[1]);
       try {
@@ -10428,6 +11009,7 @@ const material3HTML = `<!DOCTYPE html>
           }
         }
       } catch (e) {}
+      restoreAtlasTabScroll(currentTab);
     })();
   </script>
 </body>

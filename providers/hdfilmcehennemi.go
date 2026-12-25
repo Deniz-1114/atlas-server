@@ -323,9 +323,9 @@ func (p *HDFilmCehennemiProvider) GetDetails(ctx context.Context, mediaID string
 		seasonMap := make(map[int][]Episode)
 		seenEp := make(map[string]bool)
 		reSEBefore := regexp.MustCompile(`(\d+)-sezon-(\d+)-bolum`)
-		reSEAfter := regexp.MustCompile(`sezon-(\d+)[^"']*bolum-(\d+)`)
+		reSEAfter := regexp.MustCompile(`sezon-(\d+)[^/]*bolum-(\d+)`)
 		for _, m := range epMatches {
-			epURL := ResolveRelativeURL(m[1], u)
+			epURL := ResolveRelativeURL(m[1], p.baseURL())
 			if seenEp[epURL] {
 				continue
 			}
