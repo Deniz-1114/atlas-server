@@ -54,7 +54,7 @@ func TestDiscoverMenuHasSeparateStreamingServiceAndMoviesPages(t *testing.T) {
 	if !strings.Contains(page, `function setProviderCat(cat)`) {
 		t.Error("provider category filter behavior was removed")
 	}
-	for _, want := range []string{`/api/movieofthenight/services?country=tr`, `/api/movieofthenight/movies?country=tr&catalog=`, `&cursor=`, `renderMovieOfTheNightCard`, `id="movieOfTheNightApiKeyInput"`, `/api/settings/movieofthenight-key`, `saveMovieOfTheNightApiKey()`} {
+	for _, want := range []string{`/api/movieofthenight/services?country=tr`, `/api/movieofthenight/movies?country=tr&catalog=`, `&cursor=`, `renderMovieOfTheNightCard`, `id="settingsMovieOfTheNightApiKeyInput"`, `/api/settings/movieofthenight-key`, `saveMovieOfTheNightApiKey('settingsMovieOfTheNightApiKeyInput')`} {
 		if !strings.Contains(page, want) {
 			t.Errorf("Discover menu is missing streaming-provider API call %q", want)
 		}
