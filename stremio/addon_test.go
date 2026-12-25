@@ -97,6 +97,7 @@ func TestItemRefsCoverLiveVODAndEpisodes(t *testing.T) {
 	}{
 		{"atlas:live:TRT1.tr.json", "live", "TRT1.tr", 0, 0},
 		{"atlas:movie:550.json", "movie", "550", 0, 0},
+		{"atlas%3Amovie%3A550.json", "movie", "550", 0, 0},
 		{"atlas:series:1396:2:3.json", "series", "1396", 2, 3},
 		{"atlas:anime:21:1:8", "anime", "21", 1, 8},
 		{"atlas:radio:station-1.json", "radio", "station-1", 0, 0},
