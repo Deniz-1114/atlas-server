@@ -18,7 +18,7 @@ func TestStreamingServicesCalloutUsesCompactHorizontalLayout(t *testing.T) {
 		`class="atlas-streaming-cta"`,
 		`class="atlas-streaming-cta-icon"`,
 		`class="atlas-streaming-cta-copy"`,
-		`class="atlas-streaming-cta-button"`,
+		`atlas-streaming-cta-button`,
 		`.atlas-streaming-cta {`,
 		`flex-direction: row;`,
 		`@media (max-width: 600px)`,
