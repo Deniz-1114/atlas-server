@@ -33,6 +33,8 @@ COPY --from=builder /app/anthology-dav /app/anthology-dav
 # Expose standard port
 EXPOSE 8085
 
+# Keep this in sync with EXPOSE and the Vercel service's HTTP port. Vercel may
+# override PORT at runtime; main.go binds to the supplied value.
 ENV PORT=8085
 
 CMD ["/app/anthology-dav"]
