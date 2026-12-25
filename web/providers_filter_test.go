@@ -46,10 +46,13 @@ func TestDiscoverMenuHasSeparateStreamingServiceAndMoviesPages(t *testing.T) {
 	if strings.Contains(discoverTab, `id="providerSearchInput"`) || strings.Contains(discoverTab, `id="providerCatChips"`) {
 		t.Error("provider-engine filters should live in Settings, not Discover")
 	}
-	for _, want := range []string{`id="providerSearchInput"`, `id="providerCatChips"`, `function setProviderCat(cat)`} {
+	for _, want := range []string{`id="providerSearchInput"`, `id="providerCatChips"`} {
 		if !strings.Contains(settingsTab, want) {
 			t.Errorf("Settings is missing provider-engine filter %q", want)
 		}
+	}
+	if !strings.Contains(page, `function setProviderCat(cat)`) {
+		t.Error("provider category filter behavior was removed")
 	}
 	for _, want := range []string{`/api/movieofthenight/services?country=tr`, `/api/movieofthenight/movies?country=tr&catalog=`, `&cursor=`, `renderMovieOfTheNightCard`, `id="movieOfTheNightApiKeyInput"`, `/api/settings/movieofthenight-key`, `saveMovieOfTheNightApiKey()`} {
 		if !strings.Contains(page, want) {
