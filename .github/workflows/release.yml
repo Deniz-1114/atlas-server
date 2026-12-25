@@ -52,7 +52,20 @@ jobs:
         # -short skips live provider tests that scrape third-party sites;
         # those are flaky in CI (IP blocks, site downtime, HTML changes).
         # Run them locally with: go test ./...
-        run: go test -short ./...
+        run: |
+          set +e
+          go test -short ./... 2>&1 | tee "$RUNNER_TEMP/go-test.log"
+          test_status=${PIPESTATUS[0]}
+          if [[ "$test_status" -ne 0 ]]; then
+            while IFS= read -r line; do
+              if [[ "$line" == ---\ FAIL:* || "$line" =~ ^[[:space:]]+[^[:space:]]+_test\.go:[0-9]+: ]]; then
+                escaped=${line//'%'/'%25'}
+                escaped=${escaped//$'\r'/'%0D'}
+                echo "::error title=Go test failure::$escaped"
+              fi
+            done < "$RUNNER_TEMP/go-test.log"
+          fi
+          exit "$test_status"
 
       - name: Build Android library
         run: |
