@@ -777,6 +777,12 @@ func refMatchesType(ref itemRef, typeName string) bool {
 
 func parseItemRef(raw string) itemRef {
 	raw = strings.TrimSuffix(raw, ".json")
+	// Stremio may percent-encode colons in IDs embedded in resource paths.
+	// URL.Path is normally decoded by net/http, but accepting an encoded ID here
+	// also makes direct handler use and proxy-preserved paths behave consistently.
+	if decoded, err := url.PathUnescape(raw); err == nil {
+		raw = decoded
+	}
 	raw = strings.TrimPrefix(raw, idPrefix)
 	parts := strings.Split(raw, ":")
 	if len(parts) == 0 {

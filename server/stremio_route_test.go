@@ -15,6 +15,7 @@ func TestIsStremioStreamPath(t *testing.T) {
 		{"/stream/tv/atlas:78TV.bg.json", true},
 		{"/stream/tv/atlas:tv:TRT1.tr.json", true},
 		{"/stream/tv/atlas:bTV.bg@SD.json", true},
+		{"/stream/movie/atlas%3Amovie%3A550.json", true},
 
 		// The media proxy's shapes must stay with the proxy.
 		{"/stream/youtube/dQw4w9WgXcQ", false},
@@ -25,9 +26,10 @@ func TestIsStremioStreamPath(t *testing.T) {
 		{"/stream/", false},
 		{"/other/tv/atlas:x.json", false},
 
-		// Neither a prefix nor a .json suffix: not the addon.
+		// Provider paths and malformed Stremio paths stay with the proxy / reject.
 		{"/stream/tv/atlas:x", false},
-		{"/stream/tv/notatlas.json", false},
+		{"/stream/movie/notatlas", false},
+		{"/stream/youtube/notatlas.json", false},
 	}
 	for _, c := range cases {
 		if got := isStremioStreamPath(c.path); got != c.want {

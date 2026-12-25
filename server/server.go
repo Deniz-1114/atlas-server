@@ -8,6 +8,7 @@ import (
 	"log"
 	"net"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -246,7 +247,7 @@ func Start(opts Options) (*Instance, error) {
 		// proxy (/stream/{type}/{id}), and the addon is installed from whatever
 		// root Stremio picked. Delegate its three content types so neither handler
 		// has to guess from the URL. Everything else stays with the proxy.
-		if isStremioStreamPath(r.URL.Path) {
+		if isStremioStreamPath(r.URL.EscapedPath()) {
 			stremioHandler.ServeHTTP(w, r)
 			return
 		}
@@ -567,21 +568,32 @@ func noteClientRequest(r *http.Request) {
 }
 
 // isStremioStreamPath reports whether a /stream/... request is Stremio's stream
-// resource rather than the media proxy's. The two are distinguishable: the addon
-// prefixes every item id with "atlas:" and appends ".json", the proxy does
-// neither.
+// resource rather than the media proxy's. Stremio resource URLs have a known
+// content type, an Atlas-prefixed ID, and a .json suffix; proxy URLs do not.
 func isStremioStreamPath(path string) bool {
 	if !strings.HasPrefix(path, "/stream/") {
 		return false
 	}
 	seg := strings.TrimPrefix(path, "/stream/")
-	// Drop the content type segment ("tv", "movie", ...).
-	if i := strings.Index(seg, "/"); i >= 0 {
-		seg = seg[i+1:]
-	} else {
+	separator := strings.Index(seg, "/")
+	if separator <= 0 || separator == len(seg)-1 {
 		return false
 	}
-	return strings.Contains(seg, "atlas:") && strings.HasSuffix(seg, ".json")
+	resourceType, resourceID := seg[:separator], seg[separator+1:]
+	// Stremio clients and reverse proxies do not all preserve reserved characters
+	// in path IDs the same way. Decode the resource ID before dispatch and parsing.
+	if decoded, err := url.PathUnescape(resourceID); err == nil {
+		resourceID = decoded
+	}
+	if !strings.Contains(resourceID, "atlas:") || !strings.HasSuffix(resourceID, ".json") {
+		return false
+	}
+	switch resourceType {
+	case "movie", "series", "anime", "tv", "other":
+		return true
+	default:
+		return false
+	}
 }
 
 // Channel names for the client log are memoised: a player asks for a segment
