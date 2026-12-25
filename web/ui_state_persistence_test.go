@@ -26,7 +26,7 @@ func TestUIRestoresPersistentSessionState(t *testing.T) {
 		"function saveAtlasUIState()",
 		"state.scroll[currentTab]",
 		"window.addEventListener('pagehide', saveAtlasUIState)",
-		"'searchInput', 'liveSearchInput', 'providerSearchInput'",
+		"'searchInput', 'librarySearchInput', 'liveSearchInput', 'providerSearchInput'",
 		"if (atlasUIStateReady && !atlasRestoringUIState)",
 	} {
 		if !strings.Contains(material3HTML, want) {
